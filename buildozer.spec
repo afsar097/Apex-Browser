@@ -27,12 +27,18 @@ android.api = 33
 android.minapi = 24
 android.ndk_api = 24
 android.targetapi = 33
+android.ndk = 25b
 
+android.build_tools_version = 33.0.2
+android.skip_update = True
 android.accept_sdk_license = True
 
-android.archs = arm64-v8a, armeabi-v7a
+android.enable_androidx = True
+android.gradle_dependencies = androidx.webkit:webkit:1.5.0
 
-android.gradle_dependencies = androidx.webkit:webkit:1.8.0
+android.archs = arm64-v8a,armeabi-v7a
+
+p4a.branch = v2024.01.21
 
 [buildozer]
 
