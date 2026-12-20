@@ -13,6 +13,12 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo apt-get clean
+          df -h
+
       - name: Verify logo exists
         run: |
           if [ ! -f assets/logo.png ]; then
@@ -43,9 +49,30 @@ jobs:
 
       - name: Build debug APK
         run: |
-          buildozer -v android debug
+          set -o pipefail
+          buildozer android debug 2>&1 | tee build.log
+
+      - name: Show error log on failure
+        if: failure()
+        run: |
+          echo "========== LAST 150 LINES =========="
+          tail -n 150 build.log || true
+          echo "========== ERROR / TRACEBACK LINES =========="
+          grep -n -i -E "error|traceback|fatal|no space|killed|failed|exception" build.log | tail -n 80 || true
+          echo "========== DISK =========="
+          df -h || true
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: apex-browser-apk
