@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install system deps
+      - name: Install system deps + Java 17
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -42,6 +42,12 @@ jobs:
             cmake libffi-dev libssl-dev libltdl-dev \
             automake
 
+      - name: Force Java 17
+        run: |
+          echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> $GITHUB_ENV
+          echo "/usr/lib/jvm/java-17-openjdk-amd64/bin" >> $GITHUB_PATH
+          java -version
+
       - name: Install buildozer
         run: |
           python3 -m pip install --upgrade pip
@@ -50,6 +56,8 @@ jobs:
       - name: Build debug APK
         run: |
           set -o pipefail
+          export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+          export PATH=$JAVA_HOME/bin:$PATH
           buildozer android debug 2>&1 | tee build.log
 
       - name: Show error log on failure
@@ -58,7 +66,7 @@ jobs:
           echo "========== LAST 150 LINES =========="
           tail -n 150 build.log || true
           echo "========== ERROR / TRACEBACK LINES =========="
-          grep -n -i -E "error|traceback|fatal|no space|killed|failed|exception" build.log | tail -n 80 || true
+          grep -n -i -E "error|traceback|fatal|killed|failed|exception" build.log | tail -n 80 || true
           echo "========== DISK =========="
           df -h || true
 
