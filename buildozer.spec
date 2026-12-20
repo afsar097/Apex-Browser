@@ -34,7 +34,7 @@ android.accept_sdk_license = True
 android.enable_androidx = True
 android.gradle_dependencies = androidx.webkit:webkit:1.5.0
 
-android.archs = arm64-v8a,armeabi-v7a
+android.archs = arm64-v8a
 
 p4a.branch = v2024.01.21
 
