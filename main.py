@@ -1170,6 +1170,17 @@ class WebViewCtl:
             self.webview = None
         self.cbs.clear()
 
+def _get_proxy_executor(activity):
+    try:
+        return activity.getMainExecutor()
+    except Exception:
+        pass
+    try:
+        Executors = autoclass("java.util.concurrent.Executors")
+        return Executors.newSingleThreadExecutor()
+    except Exception:
+        return None
+
 def apply_webview_proxy(port):
     global _PROXY_RUNNABLE
     if not ANDROID:
@@ -1190,7 +1201,7 @@ def apply_webview_proxy(port):
         try:
             pc.setProxyOverride(cfg, runnable)
         except Exception:
-            executor = activity.getMainExecutor()
+            executor = _get_proxy_executor(activity)
             pc.setProxyOverride(cfg, executor, runnable)
         mode = "androidx"
     except Exception:
@@ -1220,7 +1231,7 @@ def clear_webview_proxy():
         try:
             pc.clearProxyOverride(runnable)
         except Exception:
-            executor = get_activity().getMainExecutor()
+            executor = _get_proxy_executor(get_activity())
             pc.clearProxyOverride(executor, runnable)
     except Exception:
         pass
@@ -2159,7 +2170,7 @@ class ApexApp(App):
             self.log("WARNING: no recovery emails — phone wall risk higher")
         if ANDROID and self.proxy_mode not in ("androidx",):
             self.log("BLOCKED: WebView proxy bridge unavailable")
-            self.log("Add androidx.webkit:webkit:1.8.0 to gradle deps")
+            self.log("Add androidx.webkit:webkit:1.5.0 to gradle deps")
             return
         self.running = True
         self.phase = "signup"
