@@ -17,7 +17,6 @@ jobs:
         run: |
           if [ ! -f assets/logo.png ]; then
             echo "ERROR: assets/logo.png missing."
-            echo "Upload your purple eagle logo as assets/logo.png"
             exit 1
           fi
           echo "logo found: $(ls -la assets/logo.png)"
@@ -40,7 +39,7 @@ jobs:
       - name: Install buildozer
         run: |
           python3 -m pip install --upgrade pip
-          python3 -m pip install buildozer cython==0.29.36
+          python3 -m pip install buildozer==1.5.0 cython==0.29.36
 
       - name: Cache buildozer
         uses: actions/cache@v4
@@ -48,9 +47,7 @@ jobs:
           path: |
             .buildozer
             ~/.buildozer
-          key: ${{ runner.os }}-buildozer-${{ hashFiles('buildozer.spec') }}
-          restore-keys: |
-            ${{ runner.os }}-buildozer-
+          key: ${{ runner.os }}-buildozer-v2-${{ hashFiles('buildozer.spec') }}
 
       - name: Build debug APK
         run: |
