@@ -30,9 +30,7 @@ android.targetapi = 33
 android.ndk = 25b
 
 android.build_tools_version = 33.0.2
-android.skip_update = True
 android.accept_sdk_license = True
-
 android.enable_androidx = True
 android.gradle_dependencies = androidx.webkit:webkit:1.5.0
 
