@@ -1,6 +1,5 @@
 # ═══════════════════════════════════════════════════════════════════════
-# Apex Browser v4.3.1 — Proxy VPN + Stealth Browser
-# Manual Gmail creation flow, proxy profiles, test ping
+# Apex Browser v4.3.1 — Stealth Browser + Proxy VPN
 # ═══════════════════════════════════════════════════════════════════════
 
 import os
@@ -25,15 +24,18 @@ from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.core.clipboard import Clipboard
+from kivy.properties import NumericProperty
+from kivy.resources import resource_find
 from kivy.graphics import Color, Rectangle, RoundedRectangle, Line, Ellipse
 from kivy.graphics.texture import Texture
+from kivy.uix.widget import Widget
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.uix.scrollview import ScrollView
-from kivy.uix.screenmanager import ScreenManager, Screen, NoTransition
+from kivy.uix.screenmanager import ScreenManager, Screen, SlideTransition
 from kivy.uix.modalview import ModalView
 from kivy.uix.image import Image
 from kivy.metrics import dp, sp
@@ -45,17 +47,11 @@ try:
 except Exception:
     ANDROID = False
 
-# ═══════════════════════════════════════════════════════════════════════
-# THEME
-# ═══════════════════════════════════════════════════════════════════════
-
 BG = (0.035, 0.025, 0.070, 1)
 PANEL = (0.055, 0.045, 0.105, 0.96)
-PANEL2 = (0.070, 0.058, 0.135, 0.96)
 PURPLE = (0.58, 0.30, 0.98, 1)
 PURPLE2 = (0.78, 0.55, 1.0, 1)
 VIOLET_LINE = (0.48, 0.30, 0.86, 0.65)
-BLUE = (0.18, 0.62, 1.0, 1)
 CYAN = (0.25, 0.88, 1.0, 1)
 GREEN = (0.20, 0.90, 0.66, 1)
 ORANGE = (1.0, 0.52, 0.15, 1)
@@ -66,7 +62,6 @@ DARKTXT = (0.20, 0.18, 0.32, 1)
 
 APP_NAME = "Apex Browser"
 APP_VERSION = "4.3.1"
-GMAIL_URL = "https://mail.google.com/"
 SIGNUP_URL = "https://accounts.google.com/signup/v2/createaccount?flowName=GlifWebSignupFlow&flowEntry=SignUp"
 
 FIRST_NAMES = ["James","John","Robert","Michael","William","David","Richard","Joseph","Thomas","Charles","Daniel","Matthew","Anthony","Mark","Donald","Steven","Paul","Andrew","Joshua","Kenneth","Mary","Patricia","Jennifer","Linda","Elizabeth","Barbara","Susan","Jessica","Sarah","Karen","Nancy","Lisa","Betty","Margaret","Sandra","Ashley","Dorothy","Kimberly","Emily","Donna"]
@@ -79,9 +74,309 @@ _CLEAR_RUNNABLE = None
 _PROXY_ERROR = ""
 _UI_RUNNABLES = deque(maxlen=128)
 
-# ═══════════════════════════════════════════════════════════════════════
-# HELPERS
-# ═══════════════════════════════════════════════════════════════════════
+STEALTH_JS = r"""
+(function(){
+  try {
+    if (window.__apex_stealth_applied) return;
+    window.__apex_stealth_applied = true;
+    function P(){ return window.__ACTIVE_PROFILE__ || {}; }
+    function mask(obj, props){
+      if (!obj) return;
+      for (var k in props){
+        try {
+          Object.defineProperty(obj, k, {
+            get: (function(v){ return function(){ return v; }; })(props[k]),
+            set: function(){},
+            configurable: true,
+            enumerable: true
+          });
+        } catch(e){}
+      }
+    }
+    var _p = P();
+    try {
+      mask(navigator, {
+        userAgent: _p.ua || "Mozilla/5.0 (Linux; Android 13; Pixel 7 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+        platform: _p.platform || "Linux armv8l",
+        vendor: _p.vendor || "Google Inc.",
+        hardwareConcurrency: _p.cores || 8,
+        deviceMemory: _p.memory || 8,
+        maxTouchPoints: _p.maxTouchPoints || 5,
+        language: (_p.languages && _p.languages[0]) || "en-US",
+        languages: _p.languages || ["en-US","en"],
+        webdriver: false,
+        onLine: true,
+        doNotTrack: "1"
+      });
+    } catch(e){}
+    try {
+      var uad = {
+        brands: [
+          {brand:"Not_A Brand",version:"8"},
+          {brand:"Chromium",version:"120"},
+          {brand:"Google Chrome",version:"120"}
+        ],
+        mobile: true,
+        platform: "Android",
+        getHighEntropyValues: function(){
+          return Promise.resolve({
+            model:"Pixel 7 Pro",
+            platform:"Android",
+            platformVersion:"13.0.0",
+            architecture:"arm64",
+            bitness:"64",
+            fullVersion:"120.0.0.0",
+            mobile:true
+          });
+        }
+      };
+      Object.defineProperty(navigator, "userAgentData", {
+        get: function(){ return uad; },
+        configurable: true,
+        enumerable: true
+      });
+    } catch(e){}
+    try {
+      var w = _p.width || 412;
+      var h = _p.height || 892;
+      var d = _p.dpr || 3.5;
+      mask(window, { devicePixelRatio: d });
+      mask(window.screen, {
+        width: w, height: h, availWidth: w, availHeight: h - 48
+      });
+      mask(window, {
+        innerWidth: w, innerHeight: h,
+        outerWidth: w, outerHeight: h + 48,
+        screenX: 0, screenY: 0, screenLeft: 0, screenTop: 0
+      });
+    } catch(e){}
+    try {
+      var proto = Object.getPrototypeOf(navigator);
+      var arr = new Proxy([], {
+        get: function(t,k){
+          if (k === "item") return function(i){ return t[i]; };
+          if (k === "refresh") return function(){};
+          return t[k];
+        }
+      });
+      Object.defineProperty(proto, "plugins", { get: function(){ return arr; }, configurable: true });
+      Object.defineProperty(proto, "mimeTypes", { get: function(){ return arr; }, configurable: true });
+    } catch(e){}
+    try {
+      Date.prototype.getTimezoneOffset = function(){
+        var p = P();
+        var lng = (typeof p.lng === "number") ? p.lng : 0.0;
+        return Math.round(lng / 15) * -60;
+      };
+      var origRes = Intl.DateTimeFormat.prototype.resolvedOptions;
+      if (origRes && !origRes.__apex){
+        Intl.DateTimeFormat.prototype.resolvedOptions = function(){
+          var o = origRes.call(this);
+          var p = P();
+          o.timeZone = p.tz || "UTC";
+          return o;
+        };
+        Intl.DateTimeFormat.prototype.resolvedOptions.__apex = true;
+      }
+    } catch(e){}
+    try {
+      if (navigator.geolocation){
+        navigator.geolocation.getCurrentPosition = function(ok){
+          if (typeof ok === "function"){
+            setTimeout(function(){
+              var p = P();
+              ok({
+                coords: {
+                  accuracy: 80,
+                  latitude: (typeof p.lat === "number") ? p.lat : 0.0,
+                  longitude: (typeof p.lng === "number") ? p.lng : 0.0
+                },
+                timestamp: Date.now()
+              });
+            }, 120);
+          }
+        };
+        navigator.geolocation.watchPosition = function(ok){
+          if (typeof ok === "function"){
+            setTimeout(function(){
+              var p = P();
+              ok({
+                coords: {
+                  accuracy: 80,
+                  latitude: (typeof p.lat === "number") ? p.lat : 0.0,
+                  longitude: (typeof p.lng === "number") ? p.lng : 0.0
+                },
+                timestamp: Date.now()
+              });
+            }, 100);
+          }
+          return 1;
+        };
+      }
+    } catch(e){}
+    try {
+      var patchGL = function(Proto){
+        if (!Proto || !Proto.prototype || Proto.prototype.getParameter.__apex) return;
+        var orig = Proto.prototype.getParameter;
+        var wrapped = function(p){
+          var pf = P();
+          if (p === 37445) return pf.vendor || "Google Inc.";
+          if (p === 37446) return pf.renderer || "Adreno (TM) 740";
+          return orig.apply(this, arguments);
+        };
+        wrapped.__apex = true;
+        Proto.prototype.getParameter = wrapped;
+      };
+      patchGL(window.WebGLRenderingContext);
+      patchGL(window.WebGL2RenderingContext);
+    } catch(e){}
+    try {
+      if (window.CanvasRenderingContext2D && !window.CanvasRenderingContext2D.prototype.getImageData.__apex){
+        var origG = window.CanvasRenderingContext2D.prototype.getImageData;
+        var wrappedG = function(x,y,w,h){
+          var d = origG.call(this,x,y,w,h);
+          var step = Math.max(4, Math.floor(d.data.length / 1200) * 4);
+          for (var i = 0; i < d.data.length; i += step){
+            d.data[i] = Math.max(0, Math.min(255, d.data[i] + ((i % 3) - 1)));
+          }
+          return d;
+        };
+        wrappedG.__apex = true;
+        window.CanvasRenderingContext2D.prototype.getImageData = wrappedG;
+      }
+    } catch(e){}
+    try {
+      if (window.RTCPeerConnection && !window.RTCPeerConnection.prototype.__apex){
+        window.RTCPeerConnection.prototype.__apex = true;
+        var clean = function(desc){
+          if (!desc || !desc.sdp) return desc;
+          var sdp = desc.sdp.replace(/c=IN IP4 ([\d.]+)/g, "c=IN IP4 127.0.0.1");
+          if (window.RTCSessionDescription){
+            return new RTCSessionDescription({ type: desc.type, sdp: sdp });
+          }
+          return { type: desc.type, sdp: sdp };
+        };
+        var oO = window.RTCPeerConnection.prototype.createOffer;
+        window.RTCPeerConnection.prototype.createOffer = function(){
+          return oO.apply(this, arguments).then(clean);
+        };
+        var oA = window.RTCPeerConnection.prototype.createAnswer;
+        window.RTCPeerConnection.prototype.createAnswer = function(){
+          return oA.apply(this, arguments).then(clean);
+        };
+      }
+    } catch(e){}
+    try {
+      Object.defineProperty(navigator, "connection", {
+        get: function(){
+          return { effectiveType:"4g", roundTripTime: 50, downlink: 10, saveData: false };
+        },
+        configurable: true
+      });
+    } catch(e){}
+    try {
+      window.__webdriver_evaluate = false;
+      window.__selenium_evaluate = false;
+      window.__driver_evaluate = false;
+      window.__webdriver_script_fn = false;
+      window.__fxdriver_evaluate = false;
+      window.__webdriver_script_func = false;
+    } catch(e){}
+    try {
+      if (window.performance && !window.performance.now.__apex){
+        var oN = window.performance.now.bind(window.performance);
+        var wN = function(){ return oN() + ((Date.now() % 7) - 3); };
+        wN.__apex = true;
+        window.performance.now = wN;
+      }
+    } catch(e){}
+    try {
+      if (window.requestAnimationFrame && !window.requestAnimationFrame.__apex){
+        var oR = window.requestAnimationFrame;
+        var wR = function(cb){
+          return oR(function(t){ cb(t + ((Date.now() % 5) - 2)); });
+        };
+        wR.__apex = true;
+        window.requestAnimationFrame = wR;
+      }
+    } catch(e){}
+    try {
+      if (window.chrome && window.chrome.runtime){
+        window.chrome.runtime = undefined;
+      }
+    } catch(e){}
+  } catch(e){}
+})();
+"""
+
+AUTO_SKIP_JS = r"""
+(function(){
+  try {
+    if (window.__apex_autoskip_applied) return;
+    window.__apex_autoskip_applied = true;
+    function vis(el){
+      if (!el) return false;
+      try {
+        var r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return false;
+        var st = window.getComputedStyle(el);
+        if (st.display === "none" || st.visibility === "hidden") return false;
+        if (parseFloat(st.opacity) === 0) return false;
+        return true;
+      } catch(e){ return false; }
+    }
+    function clickByText(phrases){
+      var els = document.querySelectorAll('button, a, span, div[role="button"], [jsname]');
+      for (var i = 0; i < els.length; i++){
+        var el = els[i];
+        if (!vis(el)) continue;
+        var t = ((el.textContent || "") + "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (!t || t.length > 90) continue;
+        for (var j = 0; j < phrases.length; j++){
+          var ph = phrases[j];
+          var hit = false;
+          if (ph === "skip"){ hit = (t === "skip"); }
+          else { hit = (t.indexOf(ph) !== -1); }
+          if (hit){
+            var target = el;
+            try { target = el.closest('button, a, [role="button"]') || el; } catch(e){}
+            if (vis(target)){
+              try { target.click(); return true; } catch(e){}
+            }
+          }
+        }
+      }
+      return false;
+    }
+    var PHRASES = [
+      "use my current email address",
+      "use your current email address",
+      "use existing email",
+      "use my current email",
+      "try another way",
+      "i don't have a phone",
+      "skip"
+    ];
+    var ticks = 0;
+    var iv = setInterval(function(){
+      try {
+        ticks++;
+        if (ticks > 60) { clearInterval(iv); return; }
+        var host = (location.hostname || "").toLowerCase();
+        if (host.indexOf("accounts.google.com") === -1) return;
+        var bt = (document.body && document.body.innerText || "").toLowerCase();
+        var onPhone = (bt.indexOf("phone number") !== -1 ||
+                       bt.indexOf("verify your phone") !== -1 ||
+                       bt.indexOf("phone number verification") !== -1 ||
+                       !!document.querySelector('#phoneNumberId, input[name="phoneNumber"], input[type="tel"]'));
+        if (!onPhone) return;
+        clickByText(PHRASES);
+      } catch(e){}
+    }, 1200);
+    window.__apex_autoskip_stop = function(){ clearInterval(iv); };
+  } catch(e){}
+})();
+"""
 
 def gen_password(n=14):
     chars = string.ascii_letters + string.digits + "!@#$%&*"
@@ -124,18 +419,18 @@ def find_free_port():
     s.close()
     return p
 
-def flag_emoji(code):
-    c = (code or "").strip().upper()
-    if len(c) != 2 or not c.isalpha():
-        return "🌐"
-    try:
-        return chr(0x1F1E6 + ord(c[0]) - 65) + chr(0x1F1E6 + ord(c[1]) - 65)
-    except Exception:
-        return "🌐"
+def circle_points(cx, cy, r, n=64, start=0.0, end=360.0):
+    pts = []
+    steps = max(8, int(n))
+    for k in range(steps + 1):
+        a = math.radians(start + (end - start) * k / steps)
+        pts += [cx + r * math.cos(a), cy + r * math.sin(a)]
+    return pts
 
-# ═══════════════════════════════════════════════════════════════════════
-# LOCAL FORWARDER (per-instance upstream)
-# ═══════════════════════════════════════════════════════════════════════
+def left_label(text, **kw):
+    lbl = Label(text=text, halign="left", valign="middle", **kw)
+    lbl.bind(width=lambda inst, w: setattr(inst, "text_size", (w, None)))
+    return lbl
 
 def _recv_exact(sock, n):
     buf = b""
@@ -184,6 +479,8 @@ def _socks5_connect(sock, user, pw, dhost, dport):
     _recv_exact(sock, 2)
 
 def open_tunnel(up, target_host, target_port, timeout=35):
+    if target_host.startswith("[") and target_host.endswith("]"):
+        target_host = target_host[1:-1]
     if not up or not up.get("host"):
         return socket.create_connection((target_host, target_port), timeout=timeout)
     sock = socket.create_connection((up["host"], up["port"]), timeout=timeout)
@@ -262,6 +559,11 @@ class _ProxyHandler(socketserver.StreamRequestHandler):
             return
         try:
             self._send(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+            sock.settimeout(300.0)
+            try:
+                self.connection.settimeout(300.0)
+            except Exception:
+                pass
             self._relay(sock)
         finally:
             try:
@@ -283,6 +585,8 @@ class _ProxyHandler(socketserver.StreamRequestHandler):
             path = target
         if not host:
             return
+        if host.startswith("[") and host.endswith("]"):
+            host = host[1:-1]
         try:
             if not up.get("host"):
                 sock = socket.create_connection((host, port), timeout=self.timeout)
@@ -294,7 +598,7 @@ class _ProxyHandler(socketserver.StreamRequestHandler):
             else:
                 sock = socket.create_connection((up["host"], up["port"]), timeout=self.timeout)
                 origin_form = False
-            sock.settimeout(self.timeout)
+            sock.settimeout(120.0)
         except Exception:
             return
         try:
@@ -310,7 +614,18 @@ class _ProxyHandler(socketserver.StreamRequestHandler):
                 auth = base64.b64encode(f"{up['user']}:{up['pass']}".encode()).decode()
                 req += f"Proxy-Authorization: Basic {auth}\r\n"
             req += "Connection: close\r\n\r\n"
-            sock.sendall(req.encode())
+            content_len = 0
+            try:
+                content_len = int(headers.get("content-length", "0") or 0)
+            except Exception:
+                content_len = 0
+            body = b""
+            if content_len > 0:
+                try:
+                    body = self.rfile.read(min(content_len, 2 * 1024 * 1024))
+                except Exception:
+                    body = b""
+            sock.sendall(req.encode() + body)
             while True:
                 data = sock.recv(16384)
                 if not data:
@@ -426,14 +741,9 @@ def test_proxy_entry(entry, timeout=16):
     try:
         port = fwd.start()
         fwd.set_upstream(entry)
-        tele = fetch_telemetry(port, timeout=timeout)
-        return tele
+        return fetch_telemetry(port, timeout=timeout)
     finally:
         fwd.stop()
-
-# ═══════════════════════════════════════════════════════════════════════
-# ANDROID BRIDGE + UI THREAD HELPER
-# ═══════════════════════════════════════════════════════════════════════
 
 if ANDROID:
     class JsValueCallback(PythonJavaClass):
@@ -523,14 +833,11 @@ def run_on_ui(fn, wait=True, timeout=5.0):
         raise result["error"]
     return result.get("value")
 
-# ═══════════════════════════════════════════════════════════════════════
-# WEBVIEW CONTROLLER
-# ═══════════════════════════════════════════════════════════════════════
-
 class WebViewCtl:
     def __init__(self):
         self.webview = None
         self.cbs = deque(maxlen=64)
+        self.document_start_supported = False
 
     def create(self, top_px=None, bottom_px=None):
         if not ANDROID or self.webview is not None:
@@ -538,7 +845,7 @@ class WebViewCtl:
         if top_px is None:
             top_px = dp(52)
         if bottom_px is None:
-            bottom_px = dp(84)
+            bottom_px = dp(80)
 
         def _do():
             if self.webview is not None:
@@ -577,17 +884,49 @@ class WebViewCtl:
                 pass
             wv.setWebViewClient(WebViewClient())
 
-            content = activity.findViewById(0x01020002)
-            if content is None:
-                content = activity.getWindow().getDecorView()
-            # top_px / bottom_px are already pixel values (Kivy dp)
+            try:
+                WebViewCompat = autoclass("androidx.webkit.WebViewCompat")
+                HashSet = autoclass("java.util.HashSet")
+                origins = HashSet()
+                origins.add("*")
+                script = STEALTH_JS + "\n" + AUTO_SKIP_JS
+                WebViewCompat.addDocumentStartJavaScript(wv, script, origins)
+                self.document_start_supported = True
+            except Exception:
+                self.document_start_supported = False
+
             lp = FrameLayoutParams(-1, -1)
             lp.setMargins(0, int(top_px), 0, int(bottom_px))
-            content.addView(wv, lp)
+            activity.addContentView(wv, lp)
             self.webview = wv
             return wv
 
         return run_on_ui(_do, wait=True, timeout=10.0)
+
+    def set_visible(self, vis):
+        wv = self.webview
+        if not ANDROID or wv is None:
+            return
+
+        def _do():
+            try:
+                wv.setVisibility(0 if vis else 4)
+            except Exception:
+                pass
+
+        run_on_ui(_do, wait=False)
+
+    def pause(self):
+        wv = self.webview
+        if not ANDROID or wv is None:
+            return
+        run_on_ui(lambda: wv.onPause(), wait=False)
+
+    def resume(self):
+        wv = self.webview
+        if not ANDROID or wv is None:
+            return
+        run_on_ui(lambda: wv.onResume(), wait=False)
 
     def clear_session(self):
         wv = self.webview
@@ -652,23 +991,52 @@ class WebViewCtl:
 
         run_on_ui(_do, wait=False)
 
+    def get_url(self):
+        wv = self.webview
+        if not ANDROID or wv is None:
+            return ""
+
+        def _do():
+            try:
+                return wv.getUrl()
+            except Exception:
+                return ""
+
+        try:
+            return run_on_ui(_do, wait=True, timeout=3.0) or ""
+        except Exception:
+            return ""
+
+    def can_go_back(self):
+        wv = self.webview
+        if not ANDROID or wv is None:
+            return False
+
+        def _do():
+            try:
+                return bool(wv.canGoBack())
+            except Exception:
+                return False
+
+        try:
+            return bool(run_on_ui(_do, wait=True, timeout=2.0))
+        except Exception:
+            return False
+
     def go_back(self):
         wv = self.webview
-        if wv is None:
-            return
-        run_on_ui(lambda: wv.goBack(), wait=False)
+        if wv is not None:
+            run_on_ui(lambda: wv.goBack(), wait=False)
 
     def go_forward(self):
         wv = self.webview
-        if wv is None:
-            return
-        run_on_ui(lambda: wv.goForward(), wait=False)
+        if wv is not None:
+            run_on_ui(lambda: wv.goForward(), wait=False)
 
     def reload(self):
         wv = self.webview
-        if wv is None:
-            return
-        run_on_ui(lambda: wv.reload(), wait=False)
+        if wv is not None:
+            run_on_ui(lambda: wv.reload(), wait=False)
 
     def destroy(self):
         wv = self.webview
@@ -784,42 +1152,31 @@ def clear_webview_proxy():
     except Exception:
         pass
 
-# ═══════════════════════════════════════════════════════════════════════
-# UI HELPERS / WIDGETS
-# ═══════════════════════════════════════════════════════════════════════
-
-def circle_points(cx, cy, r, n=64, start=0.0, end=360.0):
-    pts = []
-    steps = max(8, int(n))
-    for k in range(steps + 1):
-        a = math.radians(start + (end - start) * k / steps)
-        pts += [cx + r * math.cos(a), cy + r * math.sin(a)]
-    return pts
-
-def left_label(text, **kw):
-    lbl = Label(text=text, halign="left", valign="middle", **kw)
-    lbl.bind(width=lambda inst, w: setattr(inst, "text_size", (w, None)))
-    return lbl
-
-def make_bg_texture(w=180, h=360):
+def make_bg_texture(w=120, h=240):
     tex = Texture.create(size=(w, h), colorfmt="rgba")
     buf = bytearray(w * h * 4)
     for y in range(h):
         fy = y / (h - 1)
         for x in range(w):
             fx = x / (w - 1)
-            r, g, b = 0.030, 0.020, 0.070
-            dx = fx - 0.5
-            dy = fy - 0.35
-            glow = max(0.0, 1.0 - (dx * dx * 1.2 + dy * dy * 1.6) * 2.2)
-            r += 0.20 * glow
-            g += 0.07 * glow
-            b += 0.46 * glow
-            wave = math.sin(fx * 18.0 + fy * 7.0) * 0.5 + math.sin(fx * 7.0 - fy * 11.0) * 0.5
-            if wave > 0.82:
-                r += 0.10
-                g += 0.04
-                b += 0.22
+            r, g, b = 0.045, 0.030, 0.085
+            dx = fx - 0.25
+            dy = fy - 0.78
+            d = dx * dx * 1.1 + dy * dy * 1.7
+            glow = max(0.0, 1.0 - d * 2.4)
+            r += 0.17 * glow
+            g += 0.06 * glow
+            b += 0.36 * glow
+            for off, amp in ((0.34, 0.05), (0.48, 0.06), (0.64, 0.05)):
+                yl = off - 0.12 * fx + amp * math.sin(fx * 7.0 + off * 9.0)
+                if abs(fy - yl) < 0.0034:
+                    r += 0.20
+                    g += 0.10
+                    b += 0.38
+            v = 0.55 + 0.45 * min(1.0, fy * 1.4)
+            r *= v
+            g *= v
+            b *= v
             i = (y * w + x) * 4
             buf[i] = int(max(0, min(1, r)) * 255)
             buf[i + 1] = int(max(0, min(1, g)) * 255)
@@ -848,6 +1205,8 @@ class CardBox(BoxLayout):
         self._ln.rounded_rectangle = (self.x, self.y, self.width, self.height, r, r, r, r)
 
 class PillButton(Button):
+    press = NumericProperty(0.0)
+
     def __init__(self, bg=(0.40, 0.22, 0.78, 1), border=(0.72, 0.52, 1.0, 0.85), radius=dp(24), **kw):
         super().__init__(**kw)
         self.background_normal = ""
@@ -860,7 +1219,8 @@ class PillButton(Button):
             self._rr = RoundedRectangle(radius=[radius, radius, radius, radius])
             self._bc = Color(*border)
             self._ln = Line(width=1.15)
-        self.bind(pos=self._u, size=self._u, state=self._st, disabled=self._st)
+        self.bind(pos=self._u, size=self._u, state=self._st, disabled=self._st, press=self._apply_press)
+        self._apply_press()
 
     def _u(self, *a):
         self._rr.pos = self.pos
@@ -869,12 +1229,20 @@ class PillButton(Button):
         self._ln.rounded_rectangle = (self.x, self.y, self.width, self.height, r, r, r, r)
 
     def _st(self, *a):
-        if self.disabled or self.state == "down":
-            self._c.rgba = (self.bg[0] * 0.55, self.bg[1] * 0.55, self.bg[2] * 0.55, self.bg[3])
-        else:
-            self._c.rgba = self.bg
+        target = 1.0 if (self.disabled or self.state == "down") else 0.0
+        try:
+            Animation.cancel_all(self, "press")
+        except Exception:
+            pass
+        Animation(press=target, d=0.08, t="out_quad").start(self)
+
+    def _apply_press(self, *a):
+        f = 1.0 - 0.45 * self.press
+        self._c.rgba = (self.bg[0] * f, self.bg[1] * f, self.bg[2] * f, self.bg[3])
 
 class BrandIcon(Button):
+    press_scale = NumericProperty(1.0)
+
     def __init__(self, letter, bg, fg=WHITE, **kw):
         super().__init__(text=letter, **kw)
         self.background_normal = ""
@@ -886,19 +1254,145 @@ class BrandIcon(Button):
         with self.canvas.before:
             self._c = Color(*bg)
             self._el = Ellipse()
-        self.bind(pos=self._u, size=self._u, state=self._st)
+        self.bind(pos=self._u, size=self._u, state=self._st, press_scale=self._u)
+        self._u()
 
     def _u(self, *a):
-        self._el.pos = self.pos
-        self._el.size = self.size
+        cx, cy = self.center_x, self.center_y
+        r = min(self.width, self.height) * 0.5 * self.press_scale
+        self._el.pos = (cx - r, cy - r)
+        self._el.size = (r * 2, r * 2)
 
     def _st(self, *a):
         if self.state == "down":
-            self._c.rgba = (self._bg[0] * 0.7, self._bg[1] * 0.7, self._bg[2] * 0.7, 1)
+            self._c.rgba = (self._bg[0] * 0.75, self._bg[1] * 0.75, self._bg[2] * 0.75, self._bg[3])
+            try:
+                Animation.cancel_all(self, "press_scale")
+            except Exception:
+                pass
+            Animation(press_scale=0.88, d=0.08, t="out_quad").start(self)
         else:
             self._c.rgba = self._bg
+            try:
+                Animation.cancel_all(self, "press_scale")
+            except Exception:
+                pass
+            Animation(press_scale=1.0, d=0.12, t="out_quad").start(self)
 
-class RingPower(FloatLayout):
+class HamburgerButton(Button):
+    def __init__(self, **kw):
+        super().__init__(text="", **kw)
+        self.background_normal = ""
+        self.background_color = (0, 0, 0, 0)
+        with self.canvas.before:
+            self._c = Color(*WHITE)
+            self._l1 = Line(width=2.0)
+            self._l2 = Line(width=2.0)
+            self._l3 = Line(width=2.0)
+        self.bind(pos=self._u, size=self._u)
+        self._u()
+
+    def _u(self, *a):
+        if self.width <= 1:
+            return
+        cx, cy = self.center_x, self.center_y
+        w = dp(11)
+        gap = dp(5)
+        self._l1.points = [cx - w, cy + gap, cx + w, cy + gap]
+        self._l2.points = [cx - w, cy, cx + w, cy]
+        self._l3.points = [cx - w, cy - gap, cx + w, cy - gap]
+
+class SearchIcon(Widget):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        with self.canvas:
+            self._c = Color(*DARKTXT)
+            self._l1 = Line(width=1.8)
+            self._l2 = Line(width=1.8)
+        self.bind(pos=self._u, size=self._u)
+        self._u()
+
+    def _u(self, *a):
+        if self.width <= 1:
+            return
+        cx, cy = self.center_x, self.center_y
+        r = min(self.width, self.height) * 0.26
+        self._l1.points = circle_points(cx - r * 0.2, cy + r * 0.2, r, 20)
+        self._l2.points = [cx + r * 0.55, cy - r * 0.55, cx + r * 1.05, cy - r * 1.05]
+
+class StatusDot(Widget):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        with self.canvas:
+            self._c = Color(*MUTED)
+            self._e = Ellipse()
+        self.bind(pos=self._u, size=self._u)
+        self._u()
+
+    def _u(self, *a):
+        if self.width <= 1:
+            return
+        r = min(self.width, self.height) * 0.28
+        self._e.pos = (self.center_x - r, self.center_y - r)
+        self._e.size = (r * 2, r * 2)
+
+    def set_color(self, col):
+        self._c.rgba = col
+
+class Dot(Widget):
+    def __init__(self, selected=False, **kw):
+        super().__init__(**kw)
+        self._sel = selected
+        with self.canvas:
+            self._c1 = Color(*(PURPLE2 if selected else MUTED))
+            self._e1 = Ellipse()
+            self._c2 = Color(*WHITE)
+            self._e2 = Ellipse()
+            self._c3 = Color(*MUTED)
+            self._l = Line(width=1.5)
+        self.bind(pos=self._u, size=self._u)
+        self._u()
+
+    def _u(self, *a):
+        if self.width <= 1:
+            return
+        cx, cy = self.center_x, self.center_y
+        r = min(self.width, self.height) * 0.38
+        if self._sel:
+            self._e1.pos = (cx - r, cy - r)
+            self._e1.size = (r * 2, r * 2)
+            self._e2.pos = (cx - r * 0.38, cy - r * 0.38)
+            self._e2.size = (r * 0.76, r * 0.76)
+        else:
+            self._e1.size = (0, 0)
+            self._e2.size = (0, 0)
+        self._l.points = circle_points(cx, cy, r, 28)
+
+class GlobeIcon(Widget):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        with self.canvas:
+            self._c = Color(0.90, 0.88, 1.0, 1)
+            self._l = Line(width=1.4)
+            self._v = Line(width=1.1)
+            self._h = Line(width=1.1)
+        self.bind(pos=self._u, size=self._u)
+        self._u()
+
+    def _u(self, *a):
+        if self.width <= 1:
+            return
+        cx, cy = self.center_x, self.center_y
+        r = min(self.width, self.height) * 0.36
+        self._l.points = circle_points(cx, cy, r, 28)
+        pts = []
+        for k in range(25):
+            t = 2 * math.pi * k / 24
+            pts += [cx + r * 0.45 * math.cos(t), cy + r * math.sin(t)]
+        self._v.points = pts
+        self._h.points = [cx - r, cy, cx + r, cy]
+
+class RingPower(Widget):
     def __init__(self, on_tap=None, **kw):
         super().__init__(**kw)
         self.on_tap = on_tap
@@ -906,82 +1400,95 @@ class RingPower(FloatLayout):
         self.angle = 0
         self._ev = None
         with self.canvas:
-            self._ring_cols = []
+            self._bgc = Color(0.18, 0.12, 0.35, 0.30)
+            self._bgell = Ellipse()
+            self._ringsc = []
             self._rings = []
-            for i in range(4):
-                self._ring_cols.append(Color(0.35, 0.25, 0.75, 0.16))
-                self._rings.append(Line(width=dp(1.4)))
-            self._arc_col = Color(0.30, 0.75, 1.0, 0.95)
-            self._arc1 = Line(width=dp(4.0))
-            self._arc2 = Line(width=dp(3.2))
-            self._arc3 = Line(width=dp(2.6))
-            self._inner_col = Color(0.35, 0.72, 1.0, 0.55)
-            self._inner = Line(width=dp(1.6))
-            self._power_col = Color(0.96, 0.95, 1.0, 1)
-            self._pwr_circ = Line(width=dp(3.2))
-            self._pwr_line = Line(width=dp(3.2))
+            for i in range(3):
+                self._ringsc.append(Color(0.42, 0.32, 0.88, 0.22))
+                self._rings.append(Line(width=dp(1.2)))
+            self._acol = Color(0.30, 0.75, 1.0, 0.95)
+            self._a1 = Line(width=dp(4.0))
+            self._a2 = Line(width=dp(3.2))
+            self._a3 = Line(width=dp(2.4))
+            self._icol = Color(0.35, 0.72, 1.0, 0.7)
+            self._icirc = Line(width=dp(1.8))
+            self._pcol = Color(0.97, 0.96, 1.0, 1)
+            self._parc = Line(width=dp(3.4))
+            self._pline = Line(width=dp(3.4))
         self.bind(pos=self._layout, size=self._layout)
-        self.power_lbl = Label(text="⏻", font_size=sp(42), color=WHITE)
-        self.add_widget(self.power_lbl)
-        self.mode_lbl = Label(text="CONNECT", font_size=sp(12), color=WHITE)
+        self.mode_lbl = Label(text="CONNECT", font_size=sp(12), color=WHITE,
+                              halign="center", valign="middle", size_hint=(None, None))
         self.add_widget(self.mode_lbl)
         self._layout()
-        self._update_arcs()
+        Clock.schedule_once(self._layout, 0)
+
+    def start_spin(self):
+        if self._ev is None:
+            self._ev = Clock.schedule_interval(self._tick, 0.05)
+
+    def stop_spin(self):
+        if self._ev is not None:
+            Clock.unschedule(self._ev)
+            self._ev = None
 
     def _layout(self, *a):
+        if self.width <= 1 or self.height <= 1:
+            return
         cx, cy = self.center_x, self.center_y
         R = min(self.width, self.height) * 0.5
+        self._bgell.pos = (cx - R * 0.95, cy - R * 0.95)
+        self._bgell.size = (R * 1.9, R * 1.9)
         for i, ln in enumerate(self._rings):
-            r = R * (0.98 - 0.11 * i)
-            ln.points = circle_points(cx, cy, r, 72)
-        self._inner.points = circle_points(cx, cy, R * 0.46, 64)
-        ri = R * 0.18
-        self._pwr_circ.points = circle_points(cx, cy - R * 0.02, ri, 36, -50, 230)
-        self._pwr_line.points = [cx, cy + R * 0.04, cx, cy + R * 0.20]
-        self.power_lbl.pos = (cx - dp(26), cy + dp(2))
-        self.power_lbl.size = (dp(52), dp(48))
-        self.mode_lbl.pos = (cx - dp(60), cy - dp(30))
-        self.mode_lbl.size = (dp(120), dp(24))
+            ln.points = circle_points(cx, cy, R * (0.96 - 0.16 * i), 64)
+        self._icirc.points = circle_points(cx, cy, R * 0.44, 48)
+        ri = R * 0.17
+        iy = cy + R * 0.08
+        self._parc.points = circle_points(cx, iy, ri, 30, -55, 235)
+        self._pline.points = [cx, iy + ri * 0.45, cx, iy + ri * 1.45]
+        lw = dp(160)
+        lh = dp(24)
+        self.mode_lbl.size = (lw, lh)
+        self.mode_lbl.pos = (cx - lw / 2, cy - R * 0.30 - lh / 2)
+        self.mode_lbl.text_size = (lw, lh)
         self._update_arcs()
 
     def _update_arcs(self):
+        if self.width <= 1 or self.height <= 1:
+            return
         cx, cy = self.center_x, self.center_y
         R = min(self.width, self.height) * 0.5
         if self.state == "connected":
-            self._arc_col.rgba = (0.20, 0.95, 0.72, 0.95)
-            self._arc1.points = circle_points(cx, cy, R * 0.86, 28, self.angle, self.angle + 105)
-            self._arc2.points = circle_points(cx, cy, R * 0.86, 24, self.angle + 140, self.angle + 220)
-            self._arc3.points = circle_points(cx, cy, R * 0.74, 20, self.angle + 250, self.angle + 320)
+            self._acol.rgba = (0.25, 0.82, 1.0, 0.95)
+            self._a1.points = circle_points(cx, cy, R * 0.86, 28, self.angle, self.angle + 105)
+            self._a2.points = circle_points(cx, cy, R * 0.86, 24, self.angle + 140, self.angle + 220)
+            self._a3.points = circle_points(cx, cy, R * 0.74, 20, self.angle + 250, self.angle + 320)
         elif self.state == "connecting":
-            self._arc_col.rgba = (1.0, 0.52, 0.15, 0.95)
-            self._arc1.points = circle_points(cx, cy, R * 0.86, 26, self.angle, self.angle + 110)
-            self._arc2.points = circle_points(cx, cy, R * 0.86, 20, self.angle + 150, self.angle + 215)
-            self._arc3.points = circle_points(cx, cy, R * 0.74, 18, self.angle + 260, self.angle + 320)
+            self._acol.rgba = (1.0, 0.52, 0.15, 0.95)
+            self._a1.points = circle_points(cx, cy, R * 0.86, 26, self.angle, self.angle + 110)
+            self._a2.points = circle_points(cx, cy, R * 0.86, 20, self.angle + 150, self.angle + 215)
+            self._a3.points = circle_points(cx, cy, R * 0.74, 18, self.angle + 260, self.angle + 320)
         else:
-            self._arc_col.rgba = (0.40, 0.34, 0.82, 0.75)
-            self._arc1.points = circle_points(cx, cy, R * 0.86, 26, self.angle, self.angle + 85)
-            self._arc2.points = circle_points(cx, cy, R * 0.86, 18, self.angle + 150, self.angle + 200)
-            self._arc3.points = circle_points(cx, cy, R * 0.74, 16, self.angle + 270, self.angle + 315)
+            self._acol.rgba = (0.42, 0.35, 0.85, 0.75)
+            self._a1.points = circle_points(cx, cy, R * 0.86, 26, self.angle, self.angle + 85)
+            self._a2.points = circle_points(cx, cy, R * 0.86, 18, self.angle + 150, self.angle + 200)
+            self._a3.points = circle_points(cx, cy, R * 0.74, 16, self.angle + 270, self.angle + 315)
 
     def set_state(self, st):
         self.state = st
         if st == "connected":
             self.mode_lbl.text = "DISCONNECT"
-            if self._ev is None:
-                self._ev = Clock.schedule_interval(self._tick, 0.06)
         elif st == "connecting":
             self.mode_lbl.text = "CONNECTING"
-            if self._ev is None:
-                self._ev = Clock.schedule_interval(self._tick, 0.04)
         else:
             self.mode_lbl.text = "CONNECT"
-            if self._ev:
-                Clock.unschedule(self._ev)
-                self._ev = None
         self._update_arcs()
 
     def _tick(self, dt):
-        self.angle = (self.angle + (6 if self.state == "connecting" else 4)) % 360
+        if self.width <= 1:
+            return
+        step = 2 if self.state == "disconnected" else (6 if self.state == "connecting" else 4)
+        self.angle = (self.angle + step) % 360
         self._update_arcs()
 
     def on_touch_down(self, touch):
@@ -991,79 +1498,156 @@ class RingPower(FloatLayout):
             return True
         return super().on_touch_down(touch)
 
-class LogoWidget(FloatLayout):
+class LogoWidget(Widget):
     def __init__(self, **kw):
         super().__init__(**kw)
         self._img = None
+        self._pulse_t = 0.0
+        self._pulse_ev = None
+        with self.canvas.before:
+            self._glow_c = Color(0.55, 0.30, 0.95, 0.18)
+            self._glow_e = Ellipse()
+        self.bind(pos=self._u_glow, size=self._u_glow)
+        Clock.schedule_once(self._u_glow, 0)
         base = os.path.dirname(os.path.abspath(__file__))
+        src = None
         for rel in ("assets/logo.png", "logo.png", "assets/apex_logo.png"):
             path = os.path.join(base, rel)
             if os.path.exists(path):
-                self._img = Image(source=path, allow_stretch=True, keep_ratio=True)
-                self.add_widget(self._img)
+                src = path
                 break
-        if self._img:
+            res = resource_find(rel)
+            if res:
+                src = res
+                break
+        if src:
+            self._img = Image(source=src, allow_stretch=True, keep_ratio=True,
+                              size_hint=(None, None))
+            self.add_widget(self._img)
             self.bind(pos=self._lay_img, size=self._lay_img)
-            self._lay_img()
+            Clock.schedule_once(self._lay_img, 0)
+            self.start_pulse()
             return
         with self.canvas:
             self._c_bg = Color(0.45, 0.22, 0.95, 1)
-            self._rr = RoundedRectangle(radius=[dp(26), dp(26), dp(26), dp(26)])
-            self._c_z = Color(1, 1, 1, 1)
-            self._zline = Line(width=dp(7.0), joint="round")
-            self._zbar = Line(width=dp(7.0), joint="round")
+            self._rr = RoundedRectangle(radius=[dp(24), dp(24), dp(24), dp(24)])
+            self._c_a = Color(1, 1, 1, 1)
+            self._aline = Line(width=dp(6.0), joint="round")
+            self._abar = Line(width=dp(6.0), joint="round")
         self.bind(pos=self._u, size=self._u)
         self._u()
+        self.start_pulse()
 
-    def _lay_img(self, *a):
-        if not self._img:
-            return
-        w = self.width * 0.7
-        h = self.height * 0.7
-        self._img.size = (w, h)
-        self._img.pos = ((self.width - w) / 2, (self.height - h) / 2)
+    def start_pulse(self):
+        if self._pulse_ev is None:
+            self._pulse_ev = Clock.schedule_interval(self._pulse, 0.05)
 
-    def _u(self, *a):
-        if self._img:
-            self._lay_img()
+    def stop_pulse(self):
+        if self._pulse_ev is not None:
+            Clock.unschedule(self._pulse_ev)
+            self._pulse_ev = None
+
+    def _pulse(self, dt):
+        self._pulse_t += dt
+        a = 0.12 + 0.08 * (0.5 + 0.5 * math.sin(self._pulse_t * 2.4))
+        self._glow_c.rgba = (0.55, 0.30, 0.95, a)
+
+    def _u_glow(self, *a):
+        if self.width <= 1:
             return
         cx, cy = self.center_x, self.center_y
-        s = min(self.width, self.height) * 0.26
-        self._rr.pos = (cx - s * 1.25, cy - s * 1.25)
-        self._rr.size = (s * 2.5, s * 2.5)
-        # Letter A
-        self._zline.points = [
-            cx - s * 0.75, cy - s * 0.72,
-            cx, cy + s * 0.78,
-            cx + s * 0.75, cy - s * 0.72,
+        r = min(self.width, self.height) * 0.58
+        self._glow_e.pos = (cx - r, cy - r)
+        self._glow_e.size = (r * 2, r * 2)
+
+    def _lay_img(self, *a):
+        if not self._img or self.width <= 1:
+            return
+        w = self.width * 0.62
+        h = self.height * 0.82
+        self._img.size = (w, h)
+        self._img.pos = (self.x + (self.width - w) / 2, self.y + (self.height - h) / 2)
+
+    def _u(self, *a):
+        if self._img or self.width <= 1:
+            return
+        cx, cy = self.center_x, self.center_y
+        s = min(self.width, self.height) * 0.24
+        self._rr.pos = (cx - s * 1.3, cy - s * 1.3)
+        self._rr.size = (s * 2.6, s * 2.6)
+        self._aline.points = [
+            cx - s * 0.75, cy - s * 0.70,
+            cx, cy + s * 0.76,
+            cx + s * 0.75, cy - s * 0.70,
         ]
-        self._zbar.points = [cx - s * 0.42, cy - s * 0.12, cx + s * 0.42, cy - s * 0.12]
+        self._abar.points = [cx - s * 0.42, cy - s * 0.10, cx + s * 0.42, cy - s * 0.10]
 
 class NavItem(Button):
-    def __init__(self, icon_text, label_text, **kw):
-        super().__init__(text=f"{icon_text}\n{label_text}", **kw)
+    active_anim = NumericProperty(0.0)
+
+    def __init__(self, icon, label_text, **kw):
+        super().__init__(text=label_text, **kw)
+        self.icon = icon
         self.background_normal = ""
         self.background_color = (0, 0, 0, 0)
         self.color = MUTED
         self.font_size = sp(11)
+        self.halign = "center"
+        self.valign = "bottom"
+        self.padding = (0, dp(8))
         with self.canvas.after:
+            self._icol = Color(*MUTED)
+            self._ilines = [Line(width=1.8, joint="round") for _ in range(3)]
             self._uc = Color(0.78, 0.52, 1.0, 0)
             self._ul = Ellipse()
-        self.bind(pos=self._u, size=self._u)
+        self.bind(pos=self._u, size=self._u, active_anim=self._u)
+        self._u()
 
     def _u(self, *a):
-        w = dp(24)
-        h = dp(3.5)
-        self._ul.pos = (self.center_x - w / 2, self.y + dp(9))
+        if self.width <= 1:
+            return
+        self.text_size = (self.width, self.height)
+        cx = self.center_x
+        cy = self.top - dp(22)
+        r = dp(8.5)
+        L = self._ilines
+        for ln in L:
+            ln.points = []
+        if self.icon == "home":
+            L[0].points = [cx - r, cy, cx, cy + r, cx + r, cy]
+            L[1].points = [cx - r * 0.7, cy, cx - r * 0.7, cy - r * 0.8,
+                           cx + r * 0.7, cy - r * 0.8, cx + r * 0.7, cy]
+        elif self.icon == "download":
+            L[0].points = [cx, cy + r, cx, cy - r * 0.5]
+            L[1].points = [cx - r * 0.55, cy, cx, cy - r * 0.5, cx + r * 0.55, cy]
+            L[2].points = [cx - r * 0.8, cy - r, cx + r * 0.8, cy - r]
+        elif self.icon == "vpn":
+            L[0].points = [cx, cy + r, cx + r * 0.8, cy + r * 0.35, cx + r * 0.6, cy - r * 0.55,
+                           cx, cy - r, cx - r * 0.6, cy - r * 0.55, cx - r * 0.8, cy + r * 0.35,
+                           cx, cy + r]
+        else:
+            L[0].points = circle_points(cx, cy + r * 0.35, r * 0.42, 20)
+            arc = []
+            for k in range(13):
+                ang = math.radians(180 * k / 12)
+                arc += [cx + r * 0.85 * math.cos(ang),
+                        cy - r * 0.30 + r * 0.62 * math.sin(ang)]
+            L[1].points = arc
+        w = dp(22) * self.active_anim
+        h = dp(3.5) * max(0.3, self.active_anim)
+        self._ul.pos = (cx - w / 2, self.y + dp(7))
         self._ul.size = (w, h)
+        self._uc.rgba = (0.78, 0.52, 1.0, self.active_anim)
 
     def set_active(self, active):
-        if active:
-            self.color = PURPLE2
-            self._uc.rgba = (0.78, 0.52, 1.0, 1)
-        else:
-            self.color = MUTED
-            self._uc.rgba = (0.78, 0.52, 1.0, 0)
+        col = PURPLE2 if active else MUTED
+        self.color = col
+        self._icol.rgba = col
+        try:
+            Animation.cancel_all(self, "active_anim")
+        except Exception:
+            pass
+        Animation(active_anim=1.0 if active else 0.0, d=0.15, t="out_quad").start(self)
 
 class NavBar(BoxLayout):
     def __init__(self, on_select, **kw):
@@ -1075,7 +1659,10 @@ class NavBar(BoxLayout):
             Color(0.50, 0.30, 0.90, 0.85)
             self._ln = Line(width=1.3)
         self.bind(pos=self._u, size=self._u)
-        for name, icon, label in (("home", "⌂", "Home"), ("download", "⤓", "Download"), ("vpn", "🛡", "VPN"), ("profile", "◉", "Profile")):
+        for name, icon, label in (("home", "home", "Home"),
+                                  ("download", "download", "Download"),
+                                  ("vpn", "vpn", "VPN"),
+                                  ("profile", "profile", "Profile")):
             it = NavItem(icon, label)
             it.bind(on_press=lambda *a, n=name: on_select(n))
             self._items[name] = it
@@ -1092,12 +1679,10 @@ class NavBar(BoxLayout):
         for k, v in self._items.items():
             v.set_active(k == name)
 
-    def set_enabled(self, enabled):
-        for v in self._items.values():
-            v.disabled = not enabled
-
 class MenuItem(Button):
     def __init__(self, label_text, **kw):
+        kw.setdefault("size_hint_y", None)
+        kw.setdefault("height", dp(50))
         super().__init__(text=label_text, **kw)
         self.background_normal = ""
         self.background_color = (0, 0, 0, 0)
@@ -1105,7 +1690,7 @@ class MenuItem(Button):
         self.font_size = sp(14)
         self.halign = "left"
         self.valign = "middle"
-        self.padding = (dp(14), dp(8))
+        self.padding = (dp(14), dp(6))
         with self.canvas.before:
             self._c = Color(0.07, 0.06, 0.12, 0.9)
             self._rr = RoundedRectangle(radius=[dp(12), dp(12), dp(12), dp(12)])
@@ -1122,18 +1707,18 @@ class MenuItem(Button):
         else:
             self._c.rgba = (0.07, 0.06, 0.12, 0.9)
 
-class MenuOverlay(FloatLayout):
+class MenuOverlay(Widget):
     def __init__(self, app, **kw):
         super().__init__(**kw)
         self.app = app
         self.opacity = 0
         self.disabled = True
+        self._closing = False
         with self.canvas.before:
             self._scrim = Color(0, 0, 0, 0.62)
             self._rect = Rectangle(pos=(0, 0), size=Window.size)
-        self.bind(size=self._u)
-        self.panel = BoxLayout(orientation="vertical", size_hint=(0.78, 1), pos_hint={"x": 0, "y": 0},
-                               padding=(dp(14), dp(24)), spacing=dp(10))
+        self.panel = BoxLayout(orientation="vertical", size_hint=(None, None),
+                               padding=(dp(14), dp(18)), spacing=dp(8))
         with self.panel.canvas.before:
             Color(0.035, 0.030, 0.065, 0.99)
             self._prr = RoundedRectangle(radius=[0, dp(26), dp(26), 0])
@@ -1142,10 +1727,10 @@ class MenuOverlay(FloatLayout):
         self.panel.bind(pos=self._pu, size=self._pu)
         self.add_widget(self.panel)
 
-        header = CardBox(orientation="horizontal", size_hint=(1, None), height=dp(74),
+        header = CardBox(orientation="horizontal", size_hint=(1, None), height=dp(70),
                          padding=(dp(10), dp(8)), spacing=dp(10))
         self.avatar = Button(text="A", background_normal="", background_color=(0, 0, 0, 0),
-                             color=WHITE, size_hint=(None, 1), width=dp(52), font_size=sp(22))
+                             color=WHITE, size_hint=(None, 1), width=dp(50), font_size=sp(22))
         with self.avatar.canvas.before:
             self._ac = Color(0.35, 0.20, 0.70, 1)
             self._ae = Ellipse()
@@ -1157,24 +1742,48 @@ class MenuOverlay(FloatLayout):
         header.add_widget(col)
         self.panel.add_widget(header)
 
+        sv = ScrollView(size_hint=(1, 1), do_scroll_x=False)
+        items_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8))
+        items_box.bind(minimum_height=items_box.setter("height"))
         items = [
-            ("Apex Browser", lambda *a: self._go("vpn")),
-            ("Upgrade", lambda *a: self.app.toast("Free plan — upgrade not required")),
+            ("Apex Browser", lambda *a: self._go("home")),
+            ("Proxy Profiles", lambda *a: self._go("vpn")),
+            ("Upgrade", lambda *a: self.app.toast("Free plan - upgrade not required")),
             ("Balance", lambda *a: self.app.toast("Balance: $0.00")),
             ("Invite", lambda *a: self.app.copy_text("APEX-INVITE-4.3.1")),
-            ("Gmail Sell  🔒", lambda *a: self.app.toast("Locked")),
-            ("App Update", lambda *a: self.app.toast(f"{APP_NAME} {APP_VERSION} — latest")),
+            ("Gmail Sell (Locked)", lambda *a: self.app.toast("Locked")),
+            ("App Update", lambda *a: self.app.toast(f"{APP_NAME} {APP_VERSION} - latest")),
             ("Saved Accounts", lambda *a: self._go("download")),
         ]
         for label, cb in items:
             it = MenuItem(label)
             it.bind(on_press=cb)
-            self.panel.add_widget(it)
+            items_box.add_widget(it)
+        sv.add_widget(items_box)
+        self.panel.add_widget(sv)
 
-        spacer = BoxLayout()
-        self.panel.add_widget(spacer)
         self.panel.add_widget(Label(text=f"App Version {APP_VERSION}", color=MUTED, font_size=sp(11),
-                                    size_hint=(1, None), height=dp(24)))
+                                    size_hint=(1, None), height=dp(22)))
+        self.bind(pos=self._u, size=self._u)
+        self.bind(pos=self._panel_size, size=self._panel_size)
+        Clock.schedule_once(self._u, 0)
+        Clock.schedule_once(self._panel_size, 0)
+
+    def _u(self, *a):
+        self._rect.pos = self.pos
+        self._rect.size = self.size
+
+    def _panel_size(self, *a):
+        if self.width <= 1 or self.height <= 1:
+            return
+        w = self.width * 0.78
+        h = self.height
+        self.panel.size = (w, h)
+        self.panel.y = self.y
+        if self.disabled or self._closing:
+            self.panel.x = self.x - w
+        else:
+            self.panel.x = self.x
 
     def _au(self, *a):
         self._ae.pos = self.avatar.pos
@@ -1186,26 +1795,43 @@ class MenuOverlay(FloatLayout):
         self._pln.rounded_rectangle = (self.panel.x, self.panel.y, self.panel.width, self.panel.height,
                                        0, dp(26), dp(26), 0)
 
-    def _u(self, *a):
-        self._rect.pos = (0, 0)
-        self._rect.size = Window.size
-
     def _go(self, screen):
         self.close()
         self.app.go(screen)
 
     def open(self):
+        Animation.cancel_all(self.panel)
+        Animation.cancel_all(self)
+        self._closing = False
         self.disabled = False
-        self.opacity = 1
-        self.panel.x = -self.panel.width
-        Animation(x=0, d=0.18, t="out_quad").start(self.panel)
+        self.opacity = 0
+        w = self.width * 0.78
+        self.panel.size = (w, self.height)
+        self.panel.y = self.y
+        self.panel.x = self.x - w
+        Animation(opacity=1, d=0.18, t="out_quad").start(self)
+        Animation(x=self.x, d=0.20, t="out_cubic").start(self.panel)
 
     def close(self):
-        Animation(x=-self.panel.width, d=0.15, t="in_quad").start(self.panel)
-        self.opacity = 0
+        if self.disabled or self._closing:
+            return
+        Animation.cancel_all(self.panel)
+        Animation.cancel_all(self)
+        self._closing = True
+        anim = Animation(x=self.x - self.panel.width, d=0.16, t="in_cubic")
+        anim.bind(on_complete=self._closed)
+        anim.start(self.panel)
+        Animation(opacity=0, d=0.16, t="in_cubic").start(self)
+
+    def _closed(self, *a):
+        self._closing = False
         self.disabled = True
+        self.opacity = 0
+        self._panel_size()
 
     def on_touch_down(self, touch):
+        if self._closing:
+            return True
         if self.disabled:
             return False
         if not self.panel.collide_point(*touch.pos):
@@ -1213,15 +1839,12 @@ class MenuOverlay(FloatLayout):
             return True
         return super().on_touch_down(touch)
 
-# ═══════════════════════════════════════════════════════════════════════
-# BROWSER BAR
-# ═══════════════════════════════════════════════════════════════════════
-
 class BrowserBar(BoxLayout):
     def __init__(self, app, **kw):
         super().__init__(orientation="horizontal", size_hint=(1, None), height=dp(52),
-                         padding=(dp(6), dp(6)), spacing=dp(4), pos_hint={"x": 0, "top": 1}, **kw)
+                         padding=(dp(4), dp(6)), spacing=dp(2), pos_hint={"x": 0, "top": 1}, **kw)
         self.app = app
+        self._btns = []
         with self.canvas.before:
             Color(0.05, 0.04, 0.09, 0.99)
             self._rr = RoundedRectangle(radius=[0, 0, 0, 0])
@@ -1231,49 +1854,53 @@ class BrowserBar(BoxLayout):
         self.opacity = 0
         self.disabled = True
 
-        def tb(txt, cb, w=dp(34)):
+        def tb(txt, cb, w=dp(34), fs=16):
             b = Button(text=txt, background_normal="", background_color=(0, 0, 0, 0),
-                       color=WHITE, font_size=sp(17), size_hint=(None, 1), width=w)
+                       color=WHITE, font_size=sp(fs), size_hint=(None, 1), width=w)
             b.bind(on_press=cb)
+            b.disabled = True
+            self._btns.append(b)
             return b
 
-        self.add_widget(tb("←", lambda *a: self.app.webview_ctl.go_back()))
-        self.add_widget(tb("→", lambda *a: self.app.webview_ctl.go_forward()))
-        self.title_lbl = Label(text="🔒 Gmail", color=WHITE, font_size=sp(13), halign="center", valign="middle")
+        self.add_widget(tb("<", lambda *a: self.app.webview_ctl.go_back()))
+        self.add_widget(tb(">", lambda *a: self.app.webview_ctl.go_forward()))
+        self.title_lbl = Label(text="Gmail", color=WHITE, font_size=sp(13), halign="center", valign="middle")
         self.add_widget(self.title_lbl)
-        self.add_widget(tb("⟳", lambda *a: self.app.webview_ctl.reload()))
-        self.add_widget(tb("⌂", lambda *a: self.app.browser_home()))
-        self.add_widget(tb("⋮", lambda *a: self.app.open_browser_menu()))
+        self.add_widget(tb("R", lambda *a: self.app.webview_ctl.reload(), fs=13))
+        self.add_widget(tb("H", lambda *a: self.app.browser_home(), fs=13))
+        self.add_widget(tb("...", lambda *a: self.app.open_browser_menu(), w=dp(40), fs=12))
 
     def _u(self, *a):
         self._rr.pos = self.pos
         self._rr.size = self.size
         self._ln.rounded_rectangle = (self.x, self.y, self.width, self.height, 0, 0, 0, 0)
 
-    def set_active(self, title="🔒 Gmail"):
+    def set_active(self, title="Gmail"):
         def _set(dt):
+            Animation.cancel_all(self)
             self.title_lbl.text = title
-            self.opacity = 1
+            for b in self._btns:
+                b.disabled = False
             self.disabled = False
+            self.opacity = 0
+            Animation(opacity=1, d=0.15, t="out_quad").start(self)
         Clock.schedule_once(_set, 0)
 
     def set_inactive(self):
         def _set(dt):
-            self.opacity = 0
+            Animation.cancel_all(self)
+            for b in self._btns:
+                b.disabled = True
             self.disabled = True
+            Animation(opacity=0, d=0.12, t="in_quad").start(self)
         Clock.schedule_once(_set, 0)
-
-# ═══════════════════════════════════════════════════════════════════════
-# SCREENS
-# ═══════════════════════════════════════════════════════════════════════
 
 class HomeScreen(Screen):
     def __init__(self, **kw):
         super().__init__(**kw)
         root = BoxLayout(orientation="vertical", padding=(dp(18), dp(10), dp(18), dp(96)), spacing=dp(8))
         top = BoxLayout(orientation="horizontal", size_hint=(1, None), height=dp(46))
-        menu_btn = Button(text="☰", background_normal="", background_color=(0, 0, 0, 0),
-                          color=WHITE, font_size=sp(22), size_hint=(None, 1), width=dp(42))
+        menu_btn = HamburgerButton(size_hint=(None, 1), width=dp(42))
         menu_btn.bind(on_press=lambda *a: App.get_running_app().open_menu())
         top.add_widget(menu_btn)
         top.add_widget(BoxLayout())
@@ -1282,33 +1909,35 @@ class HomeScreen(Screen):
         with avatar.canvas.before:
             self._av_c = Color(0.32, 0.22, 0.55, 1)
             self._av_e = Ellipse()
-            self._av_c2 = Color(0.25, 0.70, 1.0, 0.9)
-            self._av_l = Line(width=1.6)
+            self._av_rc = Color(0.25, 0.70, 1.0, 0.9)
+            self._av_rl = Line(width=1.6)
 
         def _av_upd(*a):
             self._av_e.pos = avatar.pos
             self._av_e.size = avatar.size
-            self._av_l.circle = (avatar.center_x, avatar.center_y, min(avatar.width, avatar.height) * 0.5)
+            cx, cy = avatar.center_x, avatar.center_y
+            r = min(avatar.width, avatar.height) * 0.5
+            self._av_rl.points = circle_points(cx, cy, r, 32)
 
         avatar.bind(pos=_av_upd, size=_av_upd)
         avatar.bind(on_press=lambda *a: App.get_running_app().go("profile"))
         top.add_widget(avatar)
         root.add_widget(top)
 
-        root.add_widget(BoxLayout(size_hint=(1, 0.05)))
-        root.add_widget(LogoWidget(size_hint=(1, None), height=dp(130)))
+        root.add_widget(BoxLayout(size_hint=(1, None), height=dp(6)))
+        self.logo = LogoWidget(size_hint=(1, None), height=dp(120))
+        root.add_widget(self.logo)
 
         title_row = BoxLayout(orientation="horizontal", size_hint=(1, None), height=dp(46))
         title_row.add_widget(Label(text="APEX", color=WHITE, font_size=sp(34), bold=True, halign="center"))
         root.add_widget(title_row)
-        root.add_widget(Label(text="——  B r o w s e r  ——", color=PURPLE2, font_size=sp(12),
-                              size_hint=(1, None), height=dp(24)))
+        root.add_widget(Label(text="Browser", color=PURPLE2, font_size=sp(12),
+                              size_hint=(1, None), height=dp(22)))
 
         search_card = CardBox(bg=(0.96, 0.96, 0.98, 0.98), border=(0.85, 0.85, 0.92, 1.0),
                               radius=dp(26), orientation="horizontal", size_hint=(1, None), height=dp(52),
-                              padding=(dp(14), dp(4)), spacing=dp(8))
-        search_card.add_widget(Label(text="⌕", color=DARKTXT, size_hint=(None, 1), width=dp(24),
-                                     font_size=sp(20)))
+                              padding=(dp(12), dp(4)), spacing=dp(6))
+        search_card.add_widget(SearchIcon(size_hint=(None, 1), width=dp(24)))
         self.search = TextInput(hint_text="Search or enter URL", multiline=False,
                                 background_color=(0, 0, 0, 0), foreground_color=DARKTXT,
                                 hint_text_color=(0.45, 0.43, 0.55, 1), cursor_color=DARKTXT,
@@ -1317,28 +1946,36 @@ class HomeScreen(Screen):
         search_card.add_widget(self.search)
         root.add_widget(search_card)
 
-        icons = BoxLayout(orientation="horizontal", size_hint=(1, None), height=dp(68), spacing=dp(8),
+        icons = BoxLayout(orientation="horizontal", size_hint=(1, None), height=dp(66), spacing=dp(8),
                           padding=(dp(2), 0))
         shortcuts = [
-            ("f", (0.12, 0.42, 0.95, 1), WHITE, "https://m.facebook.com"),
-            ("▶", (0.98, 0.98, 0.98, 1), (0.92, 0.12, 0.15, 1), "https://m.youtube.com"),
-            ("G", (0.98, 0.98, 0.98, 1), (0.16, 0.60, 0.32, 1), "https://www.google.com"),
-            ("M", (0.98, 0.98, 0.98, 1), (0.90, 0.22, 0.20, 1), "https://mail.google.com/"),
-            ("◎", (0.72, 0.22, 0.68, 1), WHITE, "https://www.instagram.com"),
+            ("F", (0.12, 0.42, 0.95, 1), WHITE, "https://m.facebook.com", False),
+            ("Y", (0.98, 0.98, 0.98, 1), (0.92, 0.12, 0.15, 1), "https://m.youtube.com", False),
+            ("G", (0.98, 0.98, 0.98, 1), (0.16, 0.60, 0.32, 1), "https://www.google.com", False),
+            ("M", (0.98, 0.98, 0.98, 1), (0.90, 0.22, 0.20, 1), "https://mail.google.com/", True),
+            ("I", (0.72, 0.22, 0.68, 1), WHITE, "https://www.instagram.com", False),
         ]
-        for txt, bgc, fgc, url in shortcuts:
+        for txt, bgc, fgc, url, is_gmail in shortcuts:
             btn = BrandIcon(txt, bgc, fg=fgc, size_hint=(1, 1))
-            btn.bind(on_press=lambda *a, u=url: App.get_running_app().open_browse(u, gmail=(txt == "M")))
+            btn.bind(on_press=lambda *a, u=url, g=is_gmail: App.get_running_app().open_browse(u, gmail=g))
             icons.add_widget(btn)
         root.add_widget(icons)
         root.add_widget(BoxLayout())
         self.add_widget(root)
 
+    def on_enter(self):
+        if self.logo:
+            self.logo.start_pulse()
+
+    def on_leave(self):
+        if self.logo:
+            self.logo.stop_pulse()
+
 class DownloadScreen(Screen):
     def __init__(self, **kw):
         super().__init__(**kw)
         root = BoxLayout(orientation="vertical", padding=(dp(16), dp(14), dp(16), dp(96)), spacing=dp(10))
-        root.add_widget(Label(text="Download / Saved Accounts", color=WHITE, font_size=sp(20), bold=True,
+        root.add_widget(Label(text="Saved Accounts", color=WHITE, font_size=sp(20), bold=True,
                               size_hint=(1, None), height=dp(38), halign="left"))
         self.scroll = ScrollView(size_hint=(1, 1))
         self.box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8))
@@ -1348,29 +1985,35 @@ class DownloadScreen(Screen):
         self.add_widget(root)
 
     def on_enter(self):
-        App.get_running_app().refresh_accounts()
+        app = App.get_running_app()
+        app.refresh_accounts()
+        self.box.opacity = 0
+        Animation(opacity=1, d=0.2, t="out_quad").start(self.box)
 
 class VpnScreen(Screen):
     def __init__(self, **kw):
         super().__init__(**kw)
         root = BoxLayout(orientation="vertical", padding=(dp(14), dp(8), dp(14), dp(92)), spacing=dp(8))
         header = BoxLayout(orientation="horizontal", size_hint=(1, None), height=dp(44))
-        back = Button(text="←", background_normal="", background_color=(0, 0, 0, 0),
+        back = Button(text="<", background_normal="", background_color=(0, 0, 0, 0),
                       color=WHITE, font_size=sp(20), size_hint=(None, 1), width=dp(34))
         back.bind(on_press=lambda *a: App.get_running_app().go("home"))
         header.add_widget(back)
-        header.add_widget(Label(text="⚡ Apex VPN", color=WHITE, font_size=sp(19), halign="left"))
-        dots = Button(text="⋮", background_normal="", background_color=(0, 0, 0, 0),
-                      color=WHITE, font_size=sp(20), size_hint=(None, 1), width=dp(34))
+        header.add_widget(Label(text="Apex VPN", color=WHITE, font_size=sp(19), halign="left"))
+        dots = Button(text="...", background_normal="", background_color=(0, 0, 0, 0),
+                      color=WHITE, font_size=sp(16), size_hint=(None, 1), width=dp(40))
         dots.bind(on_press=lambda *a: App.get_running_app().open_vpn_menu())
         header.add_widget(dots)
         root.add_widget(header)
+
+        self.bridge_lbl = left_label("", color=ORANGE, font_size=sp(10), size_hint=(1, None), height=dp(16))
+        root.add_widget(self.bridge_lbl)
 
         self.scroll = ScrollView(size_hint=(1, 1))
         content = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(10))
         content.bind(minimum_height=content.setter("height"))
 
-        self.ring = RingPower(size_hint=(1, None), height=dp(230),
+        self.ring = RingPower(size_hint=(1, None), height=dp(220),
                               on_tap=lambda: App.get_running_app().toggle_connect())
         content.add_widget(self.ring)
 
@@ -1379,7 +2022,7 @@ class VpnScreen(Screen):
         self.status_pill = CardBox(orientation="horizontal", size_hint=(None, 1), width=dp(220),
                                    padding=(dp(14), dp(4)), bg=(0.06, 0.08, 0.10, 0.95),
                                    border=(0.30, 0.42, 0.50, 0.7), radius=dp(19))
-        self.status_dot = Label(text="●", color=MUTED, font_size=sp(12), size_hint=(None, 1), width=dp(18))
+        self.status_dot = StatusDot(size_hint=(None, 1), width=dp(18))
         self.status_lbl = Label(text="Disconnected", color=MUTED, font_size=sp(12))
         self.status_pill.add_widget(self.status_dot)
         self.status_pill.add_widget(self.status_lbl)
@@ -1390,7 +2033,8 @@ class VpnScreen(Screen):
         self.ip_card = CardBox(orientation="horizontal", size_hint=(1, None), height=dp(62),
                                padding=(dp(12), dp(8)), spacing=dp(10), bg=(0.04, 0.10, 0.09, 0.95),
                                border=(0.16, 0.55, 0.42, 0.85), radius=dp(16))
-        self.ip_flag = Label(text="🛡", color=GREEN, font_size=sp(16), size_hint=(None, 1), width=dp(28))
+        self.ip_flag = Label(text="IP", color=GREEN, font_size=sp(12), bold=True,
+                             size_hint=(None, 1), width=dp(28))
         self.ip_card.add_widget(self.ip_flag)
         ip_col = BoxLayout(orientation="vertical")
         self.ip_title = left_label("Real IP:", color=GREEN, font_size=sp(11))
@@ -1402,18 +2046,27 @@ class VpnScreen(Screen):
 
         select_btn = CardBox(orientation="horizontal", size_hint=(1, None), height=dp(54),
                              padding=(dp(14), dp(6)), spacing=dp(10), radius=dp(24))
-        select_btn.add_widget(Label(text="☰", color=PURPLE2, font_size=sp(18), size_hint=(None, 1), width=dp(28)))
         select_btn.add_widget(left_label("Select Server Profile", color=WHITE, font_size=sp(14)))
         plus_btn = PillButton(text="+", size_hint=(None, 1), width=dp(40), font_size=sp(18),
                               bg=(0.10, 0.10, 0.20, 1), border=(0.30, 0.55, 0.90, 0.9), radius=dp(20))
         plus_btn.bind(on_press=lambda *a: App.get_running_app().show_form(new=True))
         select_btn.add_widget(plus_btn)
+
+        def _sel_touch(inst, touch):
+            if not inst.collide_point(*touch.pos):
+                return False
+            if plus_btn.collide_point(*touch.pos):
+                return False
+            App.get_running_app().show_form(new=True)
+            return True
+
+        select_btn.bind(on_touch_down=_sel_touch)
         content.add_widget(select_btn)
 
         self.form_holder = BoxLayout(orientation="vertical", size_hint=(1, None), height=0)
         content.add_widget(self.form_holder)
 
-        self.form_card = CardBox(orientation="vertical", size_hint=(1, None), height=dp(392),
+        self.form_card = CardBox(orientation="vertical", size_hint=(1, None), height=dp(400),
                                  padding=(dp(12), dp(10)), spacing=dp(8), border=(0.25, 0.55, 0.90, 0.85))
 
         self.f_name = self._mk_input("Profile Name")
@@ -1484,7 +2137,12 @@ class VpnScreen(Screen):
         return TextInput(**kw)
 
     def on_enter(self):
-        App.get_running_app().refresh_vpn_ui()
+        app = App.get_running_app()
+        app.refresh_vpn_ui()
+        self.ring.start_spin()
+
+    def on_leave(self):
+        self.ring.stop_spin()
 
 class ProfileScreen(Screen):
     def __init__(self, **kw):
@@ -1499,6 +2157,8 @@ class ProfileScreen(Screen):
         with avatar.canvas.before:
             self._ac = Color(0.35, 0.22, 0.68, 1)
             self._ae = Ellipse()
+            self._rc = Color(0.78, 0.55, 1.0, 0.8)
+            self._rl = Line(width=1.5)
         avatar.bind(pos=self._au, size=self._au)
         self._avatar = avatar
         card.add_widget(avatar)
@@ -1528,10 +2188,9 @@ class ProfileScreen(Screen):
     def _au(self, *a):
         self._ae.pos = self._avatar.pos
         self._ae.size = self._avatar.size
-
-# ═══════════════════════════════════════════════════════════════════════
-# APP
-# ═══════════════════════════════════════════════════════════════════════
+        cx, cy = self._avatar.center_x, self._avatar.center_y
+        r = min(self._avatar.width, self._avatar.height) * 0.5
+        self._rl.points = circle_points(cx, cy, r, 32)
 
 class ApexApp(App):
     def __init__(self, **kwargs):
@@ -1540,10 +2199,12 @@ class ApexApp(App):
         self.webview_ctl = WebViewCtl()
         self.proxy_mode = "none"
         self.profiles = []
-        self.selected_idx = 0
+        self.selected_idx = -1
         self.editing_idx = -1
         self.connected = False
         self.connecting = False
+        self.connect_gen = 0
+        self._conn_lock = threading.Lock()
         self.telemetry = None
         self.phase = "idle"
         self.accounts = []
@@ -1554,6 +2215,13 @@ class ApexApp(App):
         self.download_screen = None
         self.home_screen = None
         self.profile_screen = None
+        self._stealth_gen = 0
+        self._stealth_event = None
+        self._stealth_inflight = False
+        self._stealth_inflight_ts = 0.0
+        self._modals = []
+        self._toast_modal = None
+        self.browser_shield = None
 
     def build(self):
         Window.clearcolor = BG
@@ -1572,10 +2240,7 @@ class ApexApp(App):
         self.proxy_mode = apply_webview_proxy(port)
         self.load_profiles()
         self.load_accounts()
-        if self.profiles:
-            self.forwarder.set_upstream(self.profiles[0])
-        else:
-            self.forwarder.set_upstream(None)
+        self.forwarder.set_upstream(None)
 
         root = FloatLayout()
         with root.canvas.before:
@@ -1588,7 +2253,7 @@ class ApexApp(App):
             self._bg_rect.size = Window.size
         Window.bind(size=_resize)
 
-        self.sm = ScreenManager(transition=NoTransition())
+        self.sm = ScreenManager(transition=SlideTransition(duration=0.18, direction="left"))
         self.home_screen = HomeScreen(name="home")
         self.vpn_screen = VpnScreen(name="vpn")
         self.download_screen = DownloadScreen(name="download")
@@ -1598,23 +2263,53 @@ class ApexApp(App):
             self.screens[s.name] = s
         root.add_widget(self.sm)
 
+        self.browser_shield = Widget(size_hint=(1, 1), pos_hint={"x": 0, "y": 0})
+        self.browser_shield.bind(on_touch_down=self._shield_touch)
+        root.add_widget(self.browser_shield)
+
         self.nav = NavBar(on_select=self.go, size_hint=(0.96, None), height=dp(66),
                           pos_hint={"x": 0.02, "y": 0.008})
         root.add_widget(self.nav)
 
-        self.menu = MenuOverlay(self)
+        self.menu = MenuOverlay(self, size_hint=(1, 1), pos_hint={"x": 0, "y": 0})
         root.add_widget(self.menu)
 
         self.browser_bar = BrowserBar(self)
         root.add_widget(self.browser_bar)
 
-        self.log(f"{APP_NAME} {APP_VERSION} started | proxy: {self.proxy_mode}")
+        Window.bind(on_keyboard=self._on_keyboard)
+
+        self.log(f"{APP_NAME} {APP_VERSION} | proxy: {self.proxy_mode}")
         if self.proxy_mode not in ("androidx",):
             self.log(f"proxy bridge unavailable: {_PROXY_ERROR[:120]}")
         self.refresh_vpn_ui()
+        Clock.schedule_once(lambda dt: self.home_screen.logo.start_pulse(), 0)
         return root
 
-    # ── LOG / TOAST / COPY ──
+    def _shield_touch(self, inst, touch):
+        return self.phase == "browse"
+
+    def _on_keyboard(self, window, key, *args):
+        if key == 27:
+            if self._modals:
+                try:
+                    self._modals[-1].dismiss()
+                except Exception:
+                    pass
+                return True
+            if self.phase == "browse":
+                if self.webview_ctl.can_go_back():
+                    self.webview_ctl.go_back()
+                else:
+                    self.close_browser()
+                return True
+            if not self.menu.disabled:
+                self.menu.close()
+                return True
+            if self.sm.current != "home":
+                self.go("home")
+                return True
+        return False
 
     def log(self, msg):
         ts = datetime.now().strftime("%H:%M:%S")
@@ -1622,13 +2317,45 @@ class ApexApp(App):
         self.log_lines.append(line)
         print(line)
 
+    def _modal_opened(self, modal):
+        if getattr(modal, "_apex_counted", False):
+            return
+        modal._apex_counted = True
+        self._modals.append(modal)
+        if self.phase == "browse":
+            self.webview_ctl.set_visible(False)
+
+    def _modal_closed(self, modal):
+        if not getattr(modal, "_apex_counted", False):
+            return
+        modal._apex_counted = False
+        try:
+            self._modals.remove(modal)
+        except Exception:
+            pass
+        if not self._modals and self.phase == "browse":
+            self.webview_ctl.set_visible(True)
+
     def toast(self, msg):
         self.log(msg)
-        modal, card, wrap = self._make_modal("Notice", height=0.32)
-        card.add_widget(Label(text=msg, color=WHITE, font_size=sp(13), halign="center"))
+        if self._toast_modal is not None:
+            try:
+                self._toast_modal.dismiss()
+            except Exception:
+                pass
+        modal, card, wrap = self._make_modal("Notice", height=0.36)
+        lbl = Label(text=msg, color=WHITE, font_size=sp(13), halign="center", valign="middle")
+        lbl.bind(size=lambda inst, s: setattr(inst, "text_size", (s[0] - dp(10), s[1])))
+        card.add_widget(lbl)
         b = PillButton(text="OK", size_hint=(1, None), height=dp(42), font_size=sp(12))
         b.bind(on_press=lambda *a: modal.dismiss())
         card.add_widget(b)
+        self._toast_modal = modal
+
+        def _clear(*a, m=modal):
+            if self._toast_modal is m:
+                self._toast_modal = None
+        modal.bind(on_dismiss=_clear)
         modal.open()
 
     def copy_text(self, txt):
@@ -1637,8 +2364,6 @@ class ApexApp(App):
         except Exception:
             pass
         self.toast("Copied to clipboard")
-
-    # ── PATHS ──
 
     def profiles_path(self):
         return os.path.join(self.data_dir, "profiles.json")
@@ -1665,11 +2390,20 @@ class ApexApp(App):
     def save_accounts(self):
         write_json_atomic(self.accounts_path(), self.accounts)
 
-    # ── NAV ──
-
     def go(self, name):
+        if self.phase == "browse":
+            self.close_browser()
         if name not in self.screens:
             name = "home"
+        order = {"home": 0, "download": 1, "vpn": 2, "profile": 3}
+        cur = self.sm.current
+        if cur == name:
+            self.nav.set_active(name)
+            return
+        if cur in order and name in order:
+            self.sm.transition.direction = "left" if order[name] > order[cur] else "right"
+        else:
+            self.sm.transition.direction = "left"
         self.sm.current = name
         self.nav.set_active(name)
         if name == "vpn":
@@ -1681,7 +2415,64 @@ class ApexApp(App):
         if self.phase == "idle":
             self.menu.open()
 
-    # ── BROWSER ──
+    def build_stealth_profile_js(self):
+        tele = self.telemetry or {}
+        prof = {
+            "lat": tele.get("lat", 0.0) if tele else 0.0,
+            "lng": tele.get("lng", 0.0) if tele else 0.0,
+            "tz": tele.get("timezone", "UTC") if tele else "UTC",
+        }
+        return "window.__ACTIVE_PROFILE__=" + json.dumps(prof, ensure_ascii=True) + ";"
+
+    def _reinject_stealth(self):
+        if self.phase != "browse" or self.webview_ctl.webview is None:
+            return
+        self.webview_ctl.eval_js(self.build_stealth_profile_js())
+
+    def _start_stealth(self):
+        self._stealth_gen += 1
+        gen = self._stealth_gen
+        self._stealth_inflight = False
+        self._stealth_inflight_ts = 0.0
+        if self._stealth_event:
+            self._stealth_event.cancel()
+            self._stealth_event = None
+        for delay in (0.3, 0.7, 1.2, 1.8, 2.5):
+            Clock.schedule_once(lambda dt, g=gen: self._stealth_tick(g), delay)
+        self._stealth_event = Clock.schedule_interval(lambda dt: self._stealth_tick(gen), 1.0)
+
+    def _stop_stealth(self):
+        self._stealth_gen += 1
+        if self._stealth_event:
+            self._stealth_event.cancel()
+            self._stealth_event = None
+        self._stealth_inflight = False
+
+    def _stealth_tick(self, gen):
+        if gen != self._stealth_gen or self.phase != "browse" or self.webview_ctl.webview is None:
+            return False
+        if self._stealth_inflight:
+            if time.time() - self._stealth_inflight_ts > 3.0:
+                self._stealth_inflight = False
+            else:
+                return True
+        self._stealth_inflight = True
+        self._stealth_inflight_ts = time.time()
+        check = "(function(){try{return (window.__apex_stealth_applied?'1':'0');}catch(e){return '0';}})()"
+        self.webview_ctl.eval_js(
+            check,
+            lambda v: Clock.schedule_once(lambda dt: self._on_stealth_check(gen, v), 0)
+        )
+        return True
+
+    def _on_stealth_check(self, gen, val):
+        self._stealth_inflight = False
+        if gen != self._stealth_gen or self.phase != "browse" or self.webview_ctl.webview is None:
+            return
+        s = str(val or "")
+        if "1" in s:
+            return
+        self.webview_ctl.eval_js(self.build_stealth_profile_js() + STEALTH_JS + AUTO_SKIP_JS)
 
     def open_url(self, text):
         q = (text or "").strip()
@@ -1695,29 +2486,57 @@ class ApexApp(App):
             self.open_browse("https://www.google.com/search?q=" + urllib.parse.quote(q))
 
     def open_browse(self, url, gmail=False):
-        if self.phase == "browse":
+        if self.phase == "browse" and self.webview_ctl.webview is not None:
             self.webview_ctl.load_url(url)
-            self.browser_bar.set_active("🔒 Gmail" if gmail else "🔒 " + urllib.parse.urlparse(url).hostname)
+            self.browser_bar.set_active("Gmail" if gmail else urllib.parse.urlparse(url).hostname)
+            self._start_stealth()
             return
+        if gmail and self.sm.current != "home":
+            self.go("home")
         try:
             self.webview_ctl.create(top_px=dp(52), bottom_px=dp(80))
         except Exception as e:
+            self.log(f"webview create failed: {e}")
             self.toast(f"WebView error: {e}")
             return
+        if self.webview_ctl.webview is None:
+            self.toast("WebView unavailable")
+            return
         self.phase = "browse"
+        try:
+            self.sm.opacity = 0
+        except Exception:
+            pass
         self.webview_ctl.load_url(url)
-        self.browser_bar.set_active("🔒 Gmail" if gmail else "🔒 " + urllib.parse.urlparse(url).hostname)
+        self.browser_bar.set_active("Gmail" if gmail else urllib.parse.urlparse(url).hostname)
+        self._start_stealth()
 
     def browser_home(self):
         self.webview_ctl.load_url("https://www.google.com/")
 
     def close_browser(self):
+        if self.phase != "browse":
+            return
         self.phase = "idle"
+        self._stop_stealth()
+        try:
+            self.sm.opacity = 1
+        except Exception:
+            pass
         self.webview_ctl.destroy()
         self.browser_bar.set_inactive()
 
+    def clear_browser_session(self):
+        if self.webview_ctl.webview is None:
+            self.toast("Open browser first")
+            return
+        url = self.webview_ctl.get_url() or SIGNUP_URL
+        self.webview_ctl.clear_session()
+        self.toast("Session cleared")
+        Clock.schedule_once(lambda dt: self.webview_ctl.load_url(url), 0.9)
+
     def open_browser_menu(self):
-        modal, card, wrap = self._make_modal("Browser", height=0.62)
+        modal, card, wrap = self._make_modal("Browser", height=0.68)
         btn = PillButton(text="Generate Identity (copy)", size_hint=(1, None), height=dp(46), font_size=sp(12))
         btn.bind(on_press=lambda *a: (modal.dismiss(), self.show_identity_modal()))
         card.add_widget(btn)
@@ -1727,13 +2546,14 @@ class ApexApp(App):
         btn3 = PillButton(text="Save Account Credentials", size_hint=(1, None), height=dp(46), font_size=sp(12))
         btn3.bind(on_press=lambda *a: (modal.dismiss(), self.show_save_account_modal()))
         card.add_widget(btn3)
-        btn4 = PillButton(text="Close Browser", size_hint=(1, None), height=dp(46), font_size=sp(12),
-                          bg=(0.45, 0.10, 0.16, 1))
-        btn4.bind(on_press=lambda *a: (modal.dismiss(), self.close_browser()))
+        btn4 = PillButton(text="Clear Session / Cookies", size_hint=(1, None), height=dp(46), font_size=sp(12))
+        btn4.bind(on_press=lambda *a: (modal.dismiss(), self.clear_browser_session()))
         card.add_widget(btn4)
+        btn5 = PillButton(text="Close Browser", size_hint=(1, None), height=dp(46), font_size=sp(12),
+                          bg=(0.45, 0.10, 0.16, 1))
+        btn5.bind(on_press=lambda *a: (modal.dismiss(), self.close_browser()))
+        card.add_widget(btn5)
         modal.open()
-
-    # ── VPN / PROFILES ──
 
     def refresh_vpn_ui(self):
         vs = self.vpn_screen
@@ -1741,29 +2561,33 @@ class ApexApp(App):
             return
         vs.ring.set_state("connecting" if self.connecting else ("connected" if self.connected else "disconnected"))
         if self.connecting:
-            vs.status_dot.color = ORANGE
+            vs.status_dot.set_color(ORANGE)
             vs.status_lbl.text = "Connecting..."
             vs.status_lbl.color = WHITE
         elif self.connected and self.telemetry:
             t = self.telemetry
-            vs.status_dot.color = GREEN
-            vs.status_lbl.text = f"Connected • {t.get('latency', 0)} ms"
+            vs.status_dot.set_color(GREEN)
+            vs.status_lbl.text = f"Connected | {t.get('latency', 0)} ms"
             vs.status_lbl.color = GREEN
         else:
-            vs.status_dot.color = MUTED
+            vs.status_dot.set_color(MUTED)
             vs.status_lbl.text = "Disconnected"
             vs.status_lbl.color = MUTED
 
         if self.connected and self.telemetry:
             t = self.telemetry
-            cc = t.get("country_code", "")
-            vs.ip_flag.text = "🛡"
-            vs.ip_title.text = f"Real IP:  {flag_emoji(cc)} {t.get('country','')} •"
+            vs.ip_flag.text = "IP"
+            vs.ip_title.text = f"Real IP:  {t.get('country','')}"
             vs.ip_main.text = t.get("ip", "")
         else:
-            vs.ip_flag.text = "🛡"
+            vs.ip_flag.text = "IP"
             vs.ip_title.text = "Real IP:"
             vs.ip_main.text = "Not connected"
+
+        if self.proxy_mode != "androidx":
+            vs.bridge_lbl.text = f"Proxy bridge: {self.proxy_mode} fallback (WebView may bypass)"
+        else:
+            vs.bridge_lbl.text = ""
 
         vs.list_box.clear_widgets()
         for i, p in enumerate(self.profiles):
@@ -1771,70 +2595,97 @@ class ApexApp(App):
             row = CardBox(orientation="horizontal", size_hint=(1, None), height=dp(62),
                           padding=(dp(12), dp(8)), spacing=dp(10),
                           border=(0.55, 0.35, 1.0, 0.95) if selected else (0.30, 0.55, 0.90, 0.55))
-            row.add_widget(Label(text="🌐", color=WHITE, font_size=sp(18), size_hint=(None, 1), width=dp(28)))
+            row.add_widget(GlobeIcon(size_hint=(None, 1), width=dp(28)))
             col = BoxLayout(orientation="vertical")
             cc = p.get("country_code", "")
-            title = f"{p.get('name','Profile')} {flag_emoji(cc) if cc else ''}".strip()
+            title = f"{p.get('name','Profile')}" + (f" ({cc})" if cc else "")
             col.add_widget(left_label(title, color=WHITE, font_size=sp(13)))
-            col.add_widget(left_label(f"{p.get('scheme','socks5').upper()} • {p.get('host','')}:{p.get('port',0)}",
+            col.add_widget(left_label(f"{p.get('scheme','socks5').upper()} | {p.get('host','')}:{p.get('port',0)}",
                                       color=MUTED, font_size=sp(11)))
             row.add_widget(col)
-            edit_btn = Button(text="✎", background_normal="", background_color=(0, 0, 0, 0),
-                              color=PURPLE2, font_size=sp(16), size_hint=(None, 1), width=dp(30))
+            edit_btn = PillButton(text="EDIT", size_hint=(None, 1), width=dp(52),
+                                  font_size=sp(10), radius=dp(14),
+                                  bg=(0.12, 0.10, 0.24, 1), border=(0.45, 0.28, 0.82, 0.6))
             edit_btn.bind(on_press=lambda *a, idx=i: self.show_form(edit_idx=idx))
             row.add_widget(edit_btn)
-            dot = Label(text="◉" if selected else "○", color=PURPLE2 if selected else MUTED,
-                        font_size=sp(20), size_hint=(None, 1), width=dp(28))
-            row.add_widget(dot)
+            row._edit_btn = edit_btn
+            row.add_widget(Dot(selected=selected, size_hint=(None, 1), width=dp(24)))
             row.bind(on_touch_down=lambda inst, touch, idx=i: self._profile_touch(inst, touch, idx))
             vs.list_box.add_widget(row)
 
     def _profile_touch(self, inst, touch, idx):
-        if inst.collide_point(*touch.pos):
-            self.selected_idx = idx
-            if not self.connected and not self.connecting:
-                self.forwarder.set_upstream(self.profiles[idx])
-            self.refresh_vpn_ui()
+        if not inst.collide_point(*touch.pos):
+            return False
+        eb = getattr(inst, "_edit_btn", None)
+        if eb is not None and eb.collide_point(*touch.pos):
+            return False
+        if self.connected or self.connecting:
+            self.toast("Disconnect first to switch profile")
             return True
-        return False
+        self.selected_idx = idx
+        self.refresh_vpn_ui()
+        return True
 
-    def toggle_connect(self):
-        if self.connecting:
-            return
-        if self.connected:
+    def disconnect_vpn(self):
+        with self._conn_lock:
+            self.connect_gen += 1
+            self.connecting = False
             self.connected = False
             self.telemetry = None
             self.forwarder.set_upstream(None)
-            self.refresh_vpn_ui()
+        self.refresh_vpn_ui()
+        self._reinject_stealth()
+
+    def toggle_connect(self):
+        if self.connecting:
+            self.disconnect_vpn()
+            return
+        if self.connected:
+            self.disconnect_vpn()
             return
         if not self.profiles or self.selected_idx < 0:
             self.toast("Add a proxy profile first")
             return
         entry = self.profiles[self.selected_idx]
-        self.connecting = True
+        with self._conn_lock:
+            self.connect_gen += 1
+            gen = self.connect_gen
+            self.connecting = True
+            self.connected = False
+            self.telemetry = None
         self.refresh_vpn_ui()
-        threading.Thread(target=self._connect_thread, args=(entry,), daemon=True).start()
+        threading.Thread(target=self._connect_thread, args=(entry, gen), daemon=True).start()
 
-    def _connect_thread(self, entry):
-        try:
+    def _connect_thread(self, entry, gen):
+        with self._conn_lock:
+            if gen != self.connect_gen:
+                return
             self.forwarder.set_upstream(entry)
+        try:
             tele = fetch_telemetry(self.forwarder.port, timeout=18)
-            Clock.schedule_once(lambda dt: self._connect_done(tele), 0)
+            Clock.schedule_once(lambda dt: self._connect_done(tele, gen), 0)
         except Exception as e:
-            Clock.schedule_once(lambda dt: self._connect_fail(str(e)), 0)
+            Clock.schedule_once(lambda dt: self._connect_fail(str(e), gen), 0)
 
-    def _connect_done(self, tele):
-        self.connecting = False
-        self.connected = True
-        self.telemetry = tele
+    def _connect_done(self, tele, gen):
+        with self._conn_lock:
+            if gen != self.connect_gen:
+                return
+            self.connecting = False
+            self.connected = True
+            self.telemetry = tele
         self.refresh_vpn_ui()
+        self._reinject_stealth()
         self.log(f"connected {tele.get('country')} {tele.get('ip')} {tele.get('latency')}ms")
 
-    def _connect_fail(self, err):
-        self.connecting = False
-        self.connected = False
-        self.telemetry = None
-        self.forwarder.set_upstream(None)
+    def _connect_fail(self, err, gen):
+        with self._conn_lock:
+            if gen != self.connect_gen:
+                return
+            self.connecting = False
+            self.connected = False
+            self.telemetry = None
+            self.forwarder.set_upstream(None)
         self.refresh_vpn_ui()
         self.toast(f"Connect failed: {err[:90]}")
 
@@ -1849,8 +2700,8 @@ class ApexApp(App):
         else:
             vs.btn_http.bg = (0.22, 0.42, 0.85, 1)
             vs.btn_socks.bg = (0.10, 0.09, 0.18, 1)
-        vs.btn_socks._st()
-        vs.btn_http._st()
+        vs.btn_socks._apply_press()
+        vs.btn_http._apply_press()
 
     def show_form(self, new=False, edit_idx=-1):
         vs = self.vpn_screen
@@ -1881,14 +2732,18 @@ class ApexApp(App):
             self.set_scheme(p.get("scheme", "socks5"))
             vs.ping_lbl.text = ""
             vs.save_btn.text = "Save Changes"
+        Animation.cancel_all(vs.form_card)
         if vs.form_card.parent is None:
             vs.form_holder.add_widget(vs.form_card)
-        vs.form_holder.height = dp(392)
+        vs.form_holder.height = dp(400)
+        vs.form_card.opacity = 0
+        Animation(opacity=1, d=0.18, t="out_quad").start(vs.form_card)
 
     def collapse_form(self):
         vs = self.vpn_screen
         if not vs:
             return
+        Animation.cancel_all(vs.form_card)
         if vs.form_card.parent is not None:
             vs.form_holder.remove_widget(vs.form_card)
         vs.form_holder.height = 0
@@ -1923,15 +2778,22 @@ class ApexApp(App):
         if not p["host"]:
             self.toast("Host / IP required")
             return
-        if self.editing_idx >= 0 and self.editing_idx < len(self.profiles):
+        editing = self.editing_idx >= 0 and self.editing_idx < len(self.profiles)
+        was_active = editing and (self.editing_idx == self.selected_idx)
+        if editing:
             self.profiles[self.editing_idx] = p
-            self.selected_idx = self.editing_idx
+            new_idx = self.editing_idx
         else:
             self.profiles.append(p)
-            self.selected_idx = len(self.profiles) - 1
+            new_idx = len(self.profiles) - 1
         self.save_profiles()
-        if not self.connected and not self.connecting:
-            self.forwarder.set_upstream(self.profiles[self.selected_idx])
+        if self.connected or self.connecting:
+            if was_active:
+                self.disconnect_vpn()
+                self.toast("Profile updated - reconnect")
+        else:
+            self.selected_idx = new_idx
+            self.forwarder.set_upstream(None)
         self.collapse_form()
         self.refresh_vpn_ui()
 
@@ -1959,8 +2821,7 @@ class ApexApp(App):
         vs = self.vpn_screen
         if not vs:
             return
-        cc = tele.get("country_code", "")
-        vs.ping_lbl.text = f"Ping OK • {tele.get('latency',0)} ms • {flag_emoji(cc)} {tele.get('country','')}"
+        vs.ping_lbl.text = f"Ping OK | {tele.get('latency',0)} ms | {tele.get('country','')}"
         vs.ping_lbl.color = GREEN
 
     def _ping_fail(self, err):
@@ -1994,7 +2855,7 @@ class ApexApp(App):
     def open_vpn_menu(self):
         modal, card, wrap = self._make_modal("VPN Options", height=0.42)
         b1 = PillButton(text="Disconnect / Reset Proxy", size_hint=(1, None), height=dp(44), font_size=sp(12))
-        b1.bind(on_press=lambda *a: (modal.dismiss(), self.toggle_connect()))
+        b1.bind(on_press=lambda *a: (modal.dismiss(), self.disconnect_vpn()))
         b2 = PillButton(text="Add New Proxy", size_hint=(1, None), height=dp(44), font_size=sp(12))
         b2.bind(on_press=lambda *a: (modal.dismiss(), self.show_form(new=True)))
         b3 = PillButton(text="Close", size_hint=(1, None), height=dp(44), font_size=sp(12),
@@ -2005,13 +2866,11 @@ class ApexApp(App):
         card.add_widget(b3)
         modal.open()
 
-    # ── IDENTITY / ACCOUNTS ──
-
     def show_identity_modal(self):
         ident = gen_identity()
         text = (
             f"Name: {ident['firstName']} {ident['lastName']}\n"
-            f"DOB: {ident['birthDay']}/{ident['birthMonth']}/{ident['birthYear']}  ({ident['gender']})\n"
+            f"DOB: {ident['birthDay']}/{ident['birthMonth']}/{ident['birthYear']} ({ident['gender']})\n"
             f"Username: {ident['username']}\n"
             f"Password: {ident['password']}\n"
             f"Email: {ident['email']}"
@@ -2022,7 +2881,7 @@ class ApexApp(App):
             pass
         modal, card, wrap = self._make_modal("Generated Identity (copied)", height=0.56)
         lbl = Label(text=text, color=WHITE, font_size=sp(12), halign="left", valign="top")
-        lbl.bind(size=lambda inst, s: setattr(inst, "text_size", (inst.width, None)))
+        lbl.bind(size=lambda inst, s: setattr(inst, "text_size", (s[0], None)))
         card.add_widget(lbl)
         b = PillButton(text="Copy Again", size_hint=(1, None), height=dp(42), font_size=sp(12))
         b.bind(on_press=lambda *a: self.copy_text(text))
@@ -2088,13 +2947,18 @@ class ApexApp(App):
                                     size_hint=(1, None), height=dp(40)))
             return
         for rec in reversed(self.accounts[-80:]):
-            row = CardBox(orientation="vertical", size_hint=(1, None), height=dp(92),
+            row = CardBox(orientation="vertical", size_hint=(1, None), height=dp(112),
                           padding=(dp(12), dp(8)), spacing=dp(2))
-            row.add_widget(left_label(rec.get("email", ""), color=WHITE, font_size=sp(12)))
-            row.add_widget(left_label(f"pass: {rec.get('password','')}", color=MUTED, font_size=sp(11)))
-            row.add_widget(left_label(f"rec: {rec.get('recoveryEmail','')} | {rec.get('exitCountry','')}",
-                                      color=MUTED, font_size=sp(10)))
-            btns = BoxLayout(orientation="horizontal", size_hint=(1, None), height=dp(30), spacing=dp(6))
+            l1 = left_label(rec.get("email", ""), color=WHITE, font_size=sp(12),
+                            size_hint=(1, None), height=dp(18), shorten=True)
+            l2 = left_label(f"pass: {rec.get('password','')}", color=MUTED, font_size=sp(11),
+                            size_hint=(1, None), height=dp(18), shorten=True)
+            l3 = left_label(f"rec: {rec.get('recoveryEmail','')} | {rec.get('exitCountry','')}",
+                            color=MUTED, font_size=sp(10), size_hint=(1, None), height=dp(18), shorten=True)
+            row.add_widget(l1)
+            row.add_widget(l2)
+            row.add_widget(l3)
+            btns = BoxLayout(orientation="horizontal", size_hint=(1, None), height=dp(32), spacing=dp(6))
             b1 = PillButton(text="Copy Email", font_size=sp(10), radius=dp(14),
                             bg=(0.12, 0.10, 0.24, 1))
             b1.bind(on_press=lambda *a, e=rec.get("email", ""): self.copy_text(e))
@@ -2106,31 +2970,67 @@ class ApexApp(App):
             row.add_widget(btns)
             ds.box.add_widget(row)
 
-    # ── MODAL HELPER ──
-
     def _make_modal(self, title, height=0.72):
         modal = ModalView(size_hint=(1, 1), background_color=(0, 0, 0, 0), auto_dismiss=True)
         wrap = FloatLayout()
+        bg_rect = None
         with wrap.canvas.before:
             Color(0, 0, 0, 0.6)
-            self._m_bg = Rectangle(pos=(0, 0), size=Window.size)
-        wrap.bind(size=lambda inst, *a: setattr(self._m_bg, "size", Window.size))
+            bg_rect = Rectangle(pos=(0, 0), size=Window.size)
+
+        def _upd_wrap(inst, *args, r=bg_rect):
+            r.pos = inst.pos
+            r.size = inst.size
+
+        wrap.bind(pos=_upd_wrap, size=_upd_wrap)
         card = CardBox(orientation="vertical", size_hint=(0.92, height),
                        pos_hint={"center_x": 0.5, "center_y": 0.5},
                        padding=(dp(14), dp(12)), spacing=dp(8))
         card.add_widget(Label(text=title, color=WHITE, font_size=sp(16), bold=True,
                               size_hint=(1, None), height=dp(30), halign="left"))
+
+        def _wrap_touch(inst, touch, m=modal, c=card):
+            if not c.collide_point(*touch.pos):
+                m.dismiss()
+                return True
+            return False
+
+        wrap.bind(on_touch_down=_wrap_touch)
         wrap.add_widget(card)
         modal.add_widget(wrap)
+        card.opacity = 0
+        modal.bind(on_open=lambda *a: Animation(opacity=1, d=0.15, t="out_quad").start(card))
+        modal.bind(on_open=lambda *a, m=modal: self._modal_opened(m))
+        modal.bind(on_dismiss=lambda *a, m=modal: self._modal_closed(m))
         return modal, card, wrap
 
-    # ── LIFECYCLE ──
-
     def on_pause(self):
+        if self.phase == "browse":
+            self.webview_ctl.pause()
         return True
+
+    def on_resume(self):
+        if self.phase == "browse":
+            self.webview_ctl.resume()
 
     def on_stop(self):
         self.phase = "idle"
+        try:
+            if self.home_screen and self.home_screen.logo:
+                self.home_screen.logo.stop_pulse()
+        except Exception:
+            pass
+        try:
+            if self.vpn_screen and self.vpn_screen.ring:
+                self.vpn_screen.ring.stop_spin()
+        except Exception:
+            pass
+        self._stop_stealth()
+        for m in list(self._modals):
+            try:
+                m.dismiss()
+            except Exception:
+                pass
         try:
             self.webview_ctl.destroy()
         except Exception:
